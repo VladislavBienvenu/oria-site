@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Oria — 4 bulles, 4 temps, 0 alcool.</title>
+  <meta name="description" content="Oria, le Pack Réveillon : quatre bulles sans alcool, une pour chaque temps du repas de fête. Entre dans la galerie et découvre-les une par une.">
+  <meta name="theme-color" content="#FDF1E5">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B2762'/%3E%3Ccircle cx='13' cy='19' r='6' fill='%23F977A7'/%3E%3Ccircle cx='22' cy='10' r='3.5' fill='none' stroke='%23F977A7' stroke-width='2.5'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Montserrat:wght@900&family=Montserrat+Alternates:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Sans JavaScript, la page reste lisible (tout s'empile). Avec, on passe en mode galerie. -->
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-zone="hall">
+
+  <!-- ============================================================
+       LOGO — version provisoire dessinée à la main.
+       Quand tu as le vrai logo : remplace le contenu de ce <symbol>
+       (garde id="logo-oria"). Il est réutilisé partout : en-tête,
+       hall d'entrée, étiquettes des bouteilles et pack.
+       ============================================================ -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="logo-oria" viewBox="0 0 378 196">
+      <g fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round">
+        <circle cx="54" cy="142" r="39"/>
+        <path d="M145 181 V118 M145 140 C145 115 161 103 186 103"/>
+        <path d="M237 103 V181"/>
+        <circle cx="324" cy="142" r="39"/>
+        <path d="M363 103 V181"/>
+      </g>
+      <g style="fill:var(--logo-bulle, currentColor);stroke:var(--logo-bulle, currentColor)">
+        <circle cx="231" cy="58" r="15" stroke="none"/>
+        <circle cx="258" cy="29" r="10" fill="none" stroke-width="7"/>
+        <circle cx="243" cy="7" r="5.5" stroke="none"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <!-- ============ En-tête : logo, plan de la galerie, bouton pack ============ -->
+  <header class="topbar">
+    <a class="topbar__logo" href="#entree" aria-label="Oria — retour à l'entrée">
+      <svg viewBox="0 0 378 196"><use href="#logo-oria"/></svg>
+    </a>
+    <nav class="plan" aria-label="Plan de la galerie">
+      <a class="plan__pt t-creme" href="#entree" title="Hall d'entrée"><span class="plan__porte" aria-hidden="true"></span><span class="sr-only">Hall d'entrée</span></a>
+      <a class="plan__pt t-jaune" href="#salle-1" title="Salle I — Entrée">I</a>
+      <a class="plan__pt t-vert" href="#salle-2" title="Salle II — Plat">II</a>
+      <a class="plan__pt t-lilas" href="#salle-3" title="Salle III — Fromage">III</a>
+      <a class="plan__pt t-corail" href="#salle-4" title="Salle IV — Dessert">IV</a>
+      <a class="plan__pt plan__pt--pack t-rose" href="#pack" title="Le Pack Réveillon">Pack</a>
+    </nav>
+    <a class="btn btn--bar" href="#pack">Le pack · 5,49&nbsp;€</a>
+  </header>
+
+  <!-- ============ Décor 3D : construit par js/galerie.js ============ -->
+  <div class="scene" aria-hidden="true">
+    <div class="lens" id="lens">
+      <div class="world" id="world"></div>
+    </div>
+  </div>
+
+  <!-- ============ Le parcours : un <section> = un arrêt de la visite ============
+       Les data-* des salles servent aussi à dessiner l'étiquette de la bouteille :
+       un seul endroit à modifier pour changer un texte. Le « | » = saut de ligne. -->
+  <main id="parcours">
+
+    <section class="stop hero t-creme is-active" id="entree">
+      <div class="hero__bloc">
+        <div class="hero__haut">
+          <p class="surtitre">Édition Noël 2026 · Sans alcool</p>
+          <h1 class="hero__logo">
+            <svg class="logo" viewBox="0 0 378 196" role="img" aria-label="Oria"><use href="#logo-oria"/></svg>
+          </h1>
+        </div>
+        <div class="hero__bas">
+          <p class="accroche">4 bulles, 4 temps, <br>0 alcool.</p>
+          <p class="hero__texte">L'entrée, le plat, le fromage, la bûche&nbsp;: chacun sa bulle. Pousse la porte, la galerie est ouverte.</p>
+          <p class="hint"><span class="hint__trait" aria-hidden="true"></span>Défile pour entrer</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stop salle t-jaune" id="salle-1" data-cote="gauche"
+             data-num="I" data-temps="Entrée"
+             data-saveur="Yuzu|&amp; gingembre"
+             data-citation="Réveille|le foie gras."
+             data-bulle="Gazeuse vive">
+      <article class="cartel">
+        <p class="cartel__bande"><span class="pastille">I</span>Salle I · Entrée</p>
+        <div class="cartel__corps">
+          <h2 class="cartel__titre">Yuzu &amp;&nbsp;gingembre</h2>
+          <p class="cartel__citation">«&nbsp;Réveille le foie gras.&nbsp;»</p>
+          <p class="cartel__texte">Vive, citronnée, avec une pointe de piquant&nbsp;: la bulle qui ouvre le bal et met tout le monde d'accord dès l'entrée.</p>
+          <ul class="fiche"><li>Gazeuse vive</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+        </div>
+      </article>
+    </section>
+
+    <section class="stop salle t-vert" id="salle-2" data-cote="droite"
+             data-num="II" data-temps="Plat"
+             data-saveur="Bourgeon de|sapin &amp; romarin"
+             data-citation="Le sapin, mais|dans ton verre."
+             data-bulle="Pétillante">
+      <article class="cartel">
+        <p class="cartel__bande"><span class="pastille">II</span>Salle II · Plat</p>
+        <div class="cartel__corps">
+          <h2 class="cartel__titre">Bourgeon de sapin &amp;&nbsp;romarin</h2>
+          <p class="cartel__citation">«&nbsp;Le sapin, mais dans ton verre.&nbsp;»</p>
+          <p class="cartel__texte">Résineuse et herbacée, elle tient tête au plat de fête, à sa sauce et à tout ce qui a mijoté des heures.</p>
+          <ul class="fiche"><li>Pétillante</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+        </div>
+      </article>
+    </section>
+
+    <section class="stop salle t-lilas" id="salle-3" data-cote="gauche"
+             data-num="III" data-temps="Fromage" data-nom="La Trêve"
+             data-saveur="verveine &amp;|anis étoilé"
+             data-citation="La bulle qui calme|le tonton."
+             data-bulle="Pétillante">
+      <article class="cartel">
+        <p class="cartel__bande"><span class="pastille">III</span>Salle III · Fromage</p>
+        <div class="cartel__corps">
+          <h2 class="cartel__titre">La Trêve</h2>
+          <p class="cartel__citation">«&nbsp;La bulle qui calme le tonton.&nbsp;»</p>
+          <p class="cartel__texte">Verveine et anis étoilé&nbsp;: la pause douce entre le plateau de fromages et le grand débat de fin de repas.</p>
+          <ul class="fiche"><li>Pétillante</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+        </div>
+      </article>
+    </section>
+
+    <section class="stop salle t-corail" id="salle-4" data-cote="droite"
+             data-num="IV" data-temps="Dessert"
+             data-saveur="Clémentine|&amp; cannelle"
+             data-citation="La bûche a trouvé|sa bulle."
+             data-bulle="Fines bulles">
+      <article class="cartel">
+        <p class="cartel__bande"><span class="pastille">IV</span>Salle IV · Dessert</p>
+        <div class="cartel__corps">
+          <h2 class="cartel__titre">Clémentine &amp;&nbsp;cannelle</h2>
+          <p class="cartel__citation">«&nbsp;La bûche a trouvé sa bulle.&nbsp;»</p>
+          <p class="cartel__texte">Fruitée, épicée, toute en finesse&nbsp;: elle accompagne la bûche jusqu'à la dernière part.</p>
+          <ul class="fiche"><li>Fines bulles</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+        </div>
+      </article>
+    </section>
+
+    <section class="stop pack t-rose" id="pack" data-cote="gauche">
+      <article class="cartel cartel--pack">
+        <p class="cartel__bande">Pack 4 × 75 cl</p>
+        <div class="cartel__corps">
+          <h2 class="cartel__titre">Le Pack Réveillon</h2>
+          <p class="cartel__citation">4 bulles, 4 temps, 0 alcool.</p>
+          <p class="cartel__texte">L'entrée, le plat, le fromage, la bûche&nbsp;: chacun sa bulle. Même tonton trinque.</p>
+          <div class="achat">
+            <p class="prix"><span class="sr-only">Prix&nbsp;: </span>5,49&nbsp;€</p>
+            <!-- TODO : mettre ici le vrai lien (point de vente, précommande…) -->
+            <a class="btn" href="#menu">Je le veux</a>
+          </div>
+          <ul class="fiche"><li>Édition Noël 2026</li><li>Sans sucre ajouté</li></ul>
+        </div>
+      </article>
+    </section>
+
+    <section class="stop fin t-rose" id="menu" data-cote="gauche">
+      <article class="cartel cartel--fin">
+        <div class="cartel__corps">
+          <p class="pastille-ronde" aria-hidden="true">Le dos<br>du pack =<br>ta carte des<br>accords</p>
+          <h2 class="cartel__titre">Fin de la visite. <br>Début du réveillon.</h2>
+          <p class="cartel__texte">Découpe le dos du pack et pose-le sur la table&nbsp;: c'est ton menu des accords, un temps du repas, une bulle.</p>
+          <ol class="sr-only">
+            <li>Entrée&nbsp;: Yuzu &amp; gingembre</li>
+            <li>Plat&nbsp;: Bourgeon de sapin &amp; romarin</li>
+            <li>Fromage&nbsp;: La Trêve, verveine &amp; anis étoilé</li>
+            <li>Dessert&nbsp;: Clémentine &amp; cannelle</li>
+          </ol>
+          <div class="achat">
+            <a class="btn" href="#pack">Le pack · 5,49&nbsp;€</a>
+            <a class="btn btn--ghost" href="#entree">Refaire la visite ↑</a>
+          </div>
+          <p class="mentions">Oria · Édition Noël 2026 · Boisson pétillante sans alcool, sans sucre ajouté.</p>
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+  <!-- Donne sa hauteur à la page : c'est la « longueur du couloir » à scroller -->
+  <div class="piste" id="piste" aria-hidden="true"></div>
+
+  <!-- Scripts classiques (pas de modules) : le site s'ouvre aussi en double-cliquant index.html -->
+  <script src="js/dessins.js" defer></script>
+  <script src="js/galerie.js" defer></script>
+  <script src="js/parcours.js" defer></script>
+</body>
+</html>

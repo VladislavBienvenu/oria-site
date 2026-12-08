@@ -1,0 +1,330 @@
+/* ==========================================================================
+   ORIA — styles
+   1. Couleurs & polices      4. Cartels (fiches des salles)
+   2. Base                    5. Décor 3D (murs, socles, cadres…)
+   3. En-tête & hall          6. Mobile, sans JS, mouvement réduit
+   ========================================================================== */
+
+/* ---------- 1. Couleurs & polices (relevées sur le rendu 3D) ---------- */
+:root {
+  --creme: #FDF1E5;
+  --papier: #FFF9F2;
+  --encre: #2B2762;
+  --rose: #F977A7;
+  --rose-clair: #FC8DB0;
+
+  --f-titre: "Montserrat", "Arial Black", sans-serif;   /* toujours en graisse 900 */
+  --f-rond: "Fredoka", "Trebuchet MS", sans-serif;
+  --f-texte: "Montserrat Alternates", "Segoe UI", system-ui, sans-serif;
+
+  --bar-h: 68px;
+}
+
+/* Un thème = une salle. --c : mur / étiquette, --c2 : dégradé, --ombre : version
+   foncée, --sur : couleur du texte posé dessus, --liquide : boisson dans le verre. */
+.t-creme  { --c: #FDF1E5; --c2: #FBEADB; --ombre: #E9D2BC; --sur: #2B2762; --liquide: #2B2762; }
+.t-jaune  { --c: #FAD070; --c2: #F8CF5D; --ombre: #E3AC2F; --sur: #2B2762; --liquide: #4B4320; }
+.t-vert   { --c: #34AD75; --c2: #268E6D; --ombre: #1C7558; --sur: #FDF1E5; --liquide: #153B2C; }
+.t-lilas  { --c: #C6B6F9; --c2: #D4AFF9; --ombre: #A28CEA; --sur: #2B2762; --liquide: #2B2762; }
+.t-corail { --c: #FB9079; --c2: #FB876A; --ombre: #E9694C; --sur: #2B2762; --liquide: #6A3420; }
+.t-rose   { --c: #F977A7; --c2: #FC8DB0; --ombre: #E4588D; --sur: #2B2762; --liquide: #2B2762; }
+
+/* ---------- 2. Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--creme);
+  color: var(--encre);
+  font-family: var(--f-texte);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, ul, ol { margin: 0; }
+a { color: inherit; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 13px 22px; border-radius: 99px;
+  background: var(--encre); color: var(--creme);
+  border: 2.5px solid var(--encre);
+  font: 800 14px/1 var(--f-texte); letter-spacing: .02em; text-decoration: none;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+.btn:hover, .btn:focus-visible { transform: translateY(-2px); background: var(--rose); color: var(--encre); }
+.btn--ghost { background: transparent; color: var(--encre); }
+:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+
+/* ---------- 3. En-tête & hall ---------- */
+.topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 5; height: var(--bar-h);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 clamp(12px, 3vw, 36px);
+  pointer-events: none;
+}
+.topbar > * { pointer-events: auto; }
+.topbar__logo {
+  justify-self: start; display: grid; place-items: center;
+  padding: 7px 14px 9px; border-radius: 99px;
+  background: var(--papier); border: 2.5px solid var(--encre);
+  color: var(--encre); --logo-bulle: var(--rose);
+  transition: opacity .4s ease, transform .4s ease;
+}
+.topbar__logo svg { display: block; width: 56px; height: auto; }
+/* Dans le hall, le grand logo est déjà là : on cache le petit. */
+.js body[data-zone="hall"] .topbar__logo { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+
+.plan {
+  display: flex; gap: 5px; padding: 5px;
+  background: var(--papier); border: 2.5px solid var(--encre); border-radius: 15px;
+}
+.plan__pt {
+  display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px;
+  border-radius: 9px; text-decoration: none;
+  font: 900 13.5px/1 var(--f-titre); color: var(--encre);
+  transition: background .35s ease, color .35s ease, transform .2s ease;
+}
+.plan__pt:hover { transform: translateY(-2px); }
+.plan__pt.is-active { background: var(--c); color: var(--sur); }
+.plan__pt.t-creme.is-active { background: var(--encre); color: var(--creme); }
+.plan__porte { width: 11px; height: 15px; border: 2.5px solid currentColor; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.btn--bar { justify-self: end; padding: 11px 18px; font-size: 13px; }
+
+.logo { display: block; height: auto; color: var(--encre); --logo-bulle: var(--rose); }
+.hero__bloc { width: min(540px, 43vw); }
+.surtitre { font: 800 12px/1.4 var(--f-texte); letter-spacing: .22em; text-transform: uppercase; }
+.hero__logo { margin: 18px 0 26px; }
+.hero__logo .logo { width: min(400px, 31vw); }
+.accroche { font: 600 clamp(28px, 3.1vw, 46px)/1.05 var(--f-rond); margin-bottom: 14px; }
+.hero__texte { max-width: 34ch; font-size: clamp(14.5px, 1.2vw, 17px); }
+.hint {
+  display: flex; align-items: center; gap: 12px; margin-top: 30px;
+  font: 800 12px/1 var(--f-texte); letter-spacing: .2em; text-transform: uppercase;
+}
+.hint__trait { position: relative; width: 2.5px; height: 44px; background: rgba(43, 39, 98, .2); border-radius: 2px; overflow: hidden; }
+.hint__trait::after { content: ""; position: absolute; inset: 0; background: var(--encre); animation: descend 1.8s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes descend { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+
+/* ---------- 4. Les arrêts et leurs cartels ---------- */
+/* En mode galerie, chaque arrêt est un calque fixe par-dessus la scène ;
+   js/parcours.js lui ajoute .is-active quand la caméra arrive devant l'œuvre. */
+.js .stop {
+  position: fixed; inset: 0; z-index: 2;
+  display: flex; align-items: center;
+  padding: calc(var(--bar-h) + 12px) clamp(20px, 6.5vw, 110px) 28px;
+  pointer-events: none; visibility: hidden;
+  transition: visibility 0s .5s;
+}
+.js .stop.is-active { visibility: visible; transition-delay: 0s; }
+.js .stop[data-cote="gauche"] { justify-content: flex-end; }   /* œuvre à gauche → cartel à droite */
+.js .stop[data-cote="droite"] { justify-content: flex-start; }
+
+.js .stop > * {
+  opacity: 0; transform: translateY(26px);
+  transition: opacity .4s ease, transform .6s cubic-bezier(.2, .8, .2, 1);
+}
+.js .stop.is-active > * { opacity: 1; transform: none; pointer-events: auto; }
+.js .hero > * { transform: translateY(-18px) scale(.98); }
+
+.cartel {
+  position: relative;
+  width: min(400px, 35vw);
+  background: var(--papier);
+  border: 2.5px solid var(--encre); border-radius: 26px;
+  box-shadow: 0 30px 60px -28px rgba(43, 39, 98, .55);
+  overflow: hidden;
+}
+.cartel__bande {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 18px;
+  background: var(--c); color: var(--sur);
+  border-bottom: 2.5px solid var(--encre);
+  font: 800 11.5px/1 var(--f-texte); letter-spacing: .18em; text-transform: uppercase;
+}
+.cartel--pack .cartel__bande { padding: 14px 20px; }
+.pastille {
+  display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px;
+  background: var(--papier); color: var(--encre);
+  border: 2px solid var(--encre); border-radius: 8px;
+  font: 900 13px/1 var(--f-titre); letter-spacing: 0;
+}
+.cartel__corps { padding: 22px 24px 24px; }
+.cartel__titre { font: 900 clamp(26px, 2.5vw, 36px)/1.04 var(--f-titre); letter-spacing: -.015em; margin-bottom: 12px; }
+.cartel__citation { font: 600 clamp(17px, 1.5vw, 21px)/1.25 var(--f-rond); margin-bottom: 12px; }
+.cartel__texte { font-size: 14.5px; margin-bottom: 18px; opacity: .88; }
+.fiche { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+.fiche li { padding: 7px 11px; border: 1.5px solid var(--encre); border-radius: 99px; font: 600 11.5px/1 var(--f-texte); }
+
+/* Les lignes du cartel arrivent l'une après l'autre */
+.js .cartel__corps > * { opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+.js .stop.is-active .cartel__corps > * { opacity: 1; transform: none; }
+.js .stop.is-active .cartel__corps > :nth-child(1) { transition-delay: .12s; }
+.js .stop.is-active .cartel__corps > :nth-child(2) { transition-delay: .2s; }
+.js .stop.is-active .cartel__corps > :nth-child(3) { transition-delay: .28s; }
+.js .stop.is-active .cartel__corps > :nth-child(4) { transition-delay: .36s; }
+.js .stop.is-active .cartel__corps > :nth-child(n+5) { transition-delay: .44s; }
+.js .stop.is-active .cartel__corps > .pastille-ronde { transform: rotate(-10deg); }
+
+.achat { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 18px; }
+.prix { font: 800 clamp(34px, 3.4vw, 46px)/1 var(--f-texte); letter-spacing: -.01em; margin-right: auto; }
+.mentions { font-size: 11.5px; opacity: .7; }
+.cartel--fin { overflow: visible; }
+.cartel--fin .cartel__corps { padding-top: 30px; }
+.cartel--fin .cartel__titre { font-size: clamp(23px, 2.1vw, 30px); padding-right: 92px; }
+.pastille-ronde {
+  position: absolute; top: -40px; right: -22px;
+  display: grid; place-items: center; width: 128px; height: 128px; border-radius: 50%;
+  background: var(--rose-clair); color: #B92E69;
+  border: 2.5px solid var(--encre);
+  font: 800 11.5px/1.25 var(--f-texte); text-align: center;
+  transform: rotate(-10deg);
+}
+
+/* ---------- 5. Décor 3D ---------- */
+.scene { display: none; }
+.js .scene { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--creme); }
+/* .lens = l'objectif : un point au centre de l'écran. perspective = distance œil → écran.
+   --s met tout le décor à l'échelle de la hauteur de fenêtre (calculé dans parcours.js). */
+.lens { position: absolute; left: 50%; top: 50%; width: 0; height: 0; perspective: 1000px; transform: scale(var(--s, 1)); }
+.world, .room { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.pl, .fizz { position: absolute; left: 0; top: 0; }
+
+/* Enseigne au-dessus de chaque porte : annonce la salle suivante */
+.enseigne { display: flex; align-items: center; justify-content: center; gap: 30px; color: var(--sur-mur); }
+.enseigne b {
+  display: grid; place-items: center; min-width: 124px; height: 124px; padding: 0 16px;
+  background: var(--c); color: var(--sur);
+  border: 6px solid #2B2762; border-radius: 26px;
+  font: 900 70px/1 var(--f-titre);
+}
+.enseigne span { font: 800 46px/1 var(--f-texte); letter-spacing: .16em; text-transform: uppercase; }
+
+/* Cadres accrochés aux murs latéraux */
+.cadre { padding: 30px; background: var(--papier); border: 12px solid #2B2762; box-shadow: 0 34px 40px -22px rgba(43, 39, 98, .55); }
+.cadre__art { position: relative; width: 100%; height: 100%; overflow: hidden; display: grid; place-items: center; }
+.art-num { background: var(--creme); color: #2B2762; }
+.art-num b { font: 900 250px/1 var(--f-titre); margin-top: -40px; }
+.art-num span { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font: 800 22px/1 var(--f-texte); letter-spacing: .24em; text-transform: uppercase; }
+.art-bulles { background: var(--a); }
+.art-bulles i { position: absolute; border-radius: 50%; }
+.art-bulles i:nth-child(1) { width: 190px; height: 190px; left: 32px; bottom: 44px; background: var(--b); }
+.art-bulles i:nth-child(2) { width: 120px; height: 120px; right: 34px; top: 96px; border: 26px solid var(--creme); }
+.art-bulles i:nth-child(3) { width: 46px; height: 46px; left: 96px; top: 54px; background: #2B2762; }
+
+/* Fonds derrière les œuvres */
+.arche { border-radius: 200px 200px 0 0; background: linear-gradient(180deg, #FFFCF8, var(--creme) 55%, #F3DFCB); box-shadow: 0 0 0 10px rgba(255, 255, 255, .28); }
+.disque { border-radius: 50%; background: radial-gradient(circle at 38% 30%, #FDA9C6, var(--rose) 62%, #EC5F95); }
+
+/* Socle : un cylindre vu de face (rectangle + ellipse sur le dessus) */
+.socle { --e: 27px; background: linear-gradient(90deg, #E75C92 0%, #F977A7 24%, #FD9BBE 56%, #EE6498 100%); border-radius: 0 0 50% 50% / 0 0 var(--e) var(--e); }
+.socle::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--e) * -1); height: calc(var(--e) * 2); border-radius: 50%; background: linear-gradient(180deg, #FDB4CE, #FC9BBD); }
+.socle--large { --e: 46px; }
+
+.objet svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Textes des étiquettes (SVG) */
+.bouteille, .pack { font-family: var(--f-texte); }
+.bt-num { font: 900 112px var(--f-titre); }
+.bt-temps { font: 900 25px var(--f-titre); letter-spacing: .5px; }
+.bt-nom { font: 800 20px var(--f-texte); }
+.bt-saveur { font: 400 15px var(--f-texte); letter-spacing: .3px; opacity: .82; }
+.bt-saveur--petit { font-size: 10px; opacity: .65; }
+.bt-citation { font: 600 9.6px var(--f-rond); opacity: .6; }
+.t-vert-encre .bt-saveur { font: 600 14px var(--f-rond); opacity: 1; }
+.t-vert-encre .bt-citation { opacity: .95; }
+.bt-bas { font: 600 7.4px var(--f-texte); letter-spacing: 1.6px; opacity: .6; }
+.reflet { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .85; }
+.pk-sur { font: 800 9.4px var(--f-texte); letter-spacing: 2.4px; }
+.pk-accroche { font: 600 18.5px var(--f-rond); }
+.pk-petit { font: 600 7.7px var(--f-rond); }
+.pk-num { font: 900 28px var(--f-titre); }
+.pk-sticker { font: 800 9.6px var(--f-texte); }
+
+/* Bulles qui montent autour des œuvres */
+.fizz i {
+  position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2);
+  border-radius: 50%; border: 3px solid var(--bulle, #fff); opacity: 0;
+  animation: monte var(--t) linear var(--delai) infinite;
+}
+.fizz i.plein { border: 0; background: var(--bulle, #fff); }
+@keyframes monte {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  12% { opacity: .9; }
+  75% { opacity: .75; }
+  100% { transform: translateY(-470px) scale(1.15); opacity: 0; }
+}
+
+/* Étiquette de prix posée devant le pack (dessinée 2× plus grand pour rester nette) */
+.prix-tag { display: flex; flex-direction: column; background: #fff; border: 5px solid #2B2762; color: #2B2762; box-shadow: 0 22px 26px -14px rgba(43, 39, 98, .5); }
+.prix-tag__bande { padding: 12px 24px; background: #EB6DAC; border-bottom: 5px solid #2B2762; font: 800 20px/1 var(--f-texte); letter-spacing: .24em; }
+.prix-tag__corps { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; }
+.prix-tag__corps span { font: 600 21px/1 var(--f-texte); letter-spacing: .12em; }
+.prix-tag__corps b { font: 800 62px/1 var(--f-texte); }
+
+/* Affiche « Menu des accords » sur le dernier mur (dessinée 1,5× plus grand) */
+.affiche { padding: 44px; background: #FFFBF6; color: #2B2762; box-shadow: 0 50px 70px -36px rgba(43, 39, 98, .55); }
+.affiche__cadre { height: 100%; padding: 62px 64px 0; border: 5px dashed #2B2762; display: flex; flex-direction: column; }
+.affiche__sur { font: 800 19px/1 var(--f-texte); letter-spacing: .3em; text-transform: uppercase; opacity: .45; }
+.affiche__titre { margin: 50px 0 22px; font: 900 92px/1 var(--f-titre); letter-spacing: -.02em; }
+.affiche__intro { margin-bottom: 60px; font: 400 25px/1.3 var(--f-texte); opacity: .6; }
+.affiche__ligne { display: flex; align-items: center; gap: 34px; margin-bottom: 40px; }
+.affiche__ligne b { display: grid; place-items: center; flex: none; width: 124px; height: 124px; background: var(--c); color: var(--sur); border: 5px solid #2B2762; font: 900 46px/1 var(--f-titre); }
+.affiche__ligne strong { display: block; margin-bottom: 12px; font: 800 26px/1 var(--f-texte); letter-spacing: .26em; text-transform: uppercase; }
+.affiche__ligne span { font: 400 31px/1.15 var(--f-texte); opacity: .75; }
+.affiche__bas { margin-top: auto; padding: 30px 0 38px; border-top: 3px solid rgba(43, 39, 98, .15); font: 400 21px/1 var(--f-texte); opacity: .6; }
+
+/* ---------- 6. Mobile / portrait : l'œuvre en haut, le cartel en bas ---------- */
+/* Cette condition doit rester identique à celle de js/parcours.js (ETROIT). */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  :root { --bar-h: 58px; }
+  .topbar { grid-template-columns: 1fr auto; }
+  .btn--bar { display: none; }
+  .plan { gap: 3px; padding: 4px; }
+  .plan__pt { min-width: 29px; height: 29px; padding: 0 6px; font-size: 12.5px; }
+
+  .js .stop, .js .stop[data-cote] { align-items: flex-end; justify-content: center; padding: calc(var(--bar-h) + 6px) 12px 14px; }
+  .cartel { width: 100%; max-width: 520px; border-radius: 22px; }
+  .cartel__corps { padding: 16px 18px 18px; }
+  .cartel__titre { font-size: 25px; margin-bottom: 8px; }
+  .cartel__citation { font-size: 17px; margin-bottom: 8px; }
+  .cartel__texte { font-size: 13.5px; line-height: 1.42; margin-bottom: 12px; }
+  .achat { margin-bottom: 12px; }
+  .prix { font-size: 34px; }
+  .cartel--fin .cartel__titre { font-size: 21px; padding-right: 84px; }
+  .pastille-ronde { width: 108px; height: 108px; top: -54px; right: 6px; font-size: 10px; }
+  /* dernier cartel plus compact, pour laisser l'affiche respirer au-dessus */
+  .cartel--fin .achat { flex-wrap: nowrap; gap: 8px; }
+  .cartel--fin .btn { padding: 11px 13px; font-size: 12.5px; white-space: nowrap; }
+  .cartel--fin .mentions { display: none; }
+
+  .js .hero { align-items: stretch; }
+  .hero__bloc { width: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
+  .hero__logo { margin: 10px 0 0; }
+  .hero__logo .logo { width: min(200px, 50vw); }
+  .surtitre { font-size: 10.5px; }
+  .accroche { font-size: 27px; margin-bottom: 8px; }
+  .hero__texte { font-size: 13.5px; max-width: 32ch; margin-inline: auto; }
+  .hint { justify-content: center; margin-top: 14px; font-size: 10.5px; }
+  .hint__trait { height: 30px; }
+}
+
+/* Sans JavaScript : une page classique, les arrêts s'empilent */
+html:not(.js) .topbar { position: sticky; }
+html:not(.js) .stop { display: grid; place-items: center; min-height: 70vh; padding: 10vh 6vw; background: var(--c); }
+html:not(.js) .cartel { width: min(520px, 100%); }
+html:not(.js) .hero__bloc { width: min(560px, 100%); }
+html:not(.js) .hero__logo .logo { width: min(400px, 70vw); }
+html:not(.js) .piste { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fizz, .hint__trait::after { display: none; animation: none; }
+  .js .stop > *, .js .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
+}
+
+/* Hauteur de la page = longueur du parcours (--u est calculé dans parcours.js) */
+.piste { height: calc((var(--u, 12) + 1) * 100vh); }
