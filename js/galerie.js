@@ -6,6 +6,9 @@
 
    Repère : x = droite, y = BAS, z = vers nous. On avance donc vers les z négatifs.
    L'œil est à y = 0 ; le sol est à y = G.SOL.
+
+   Ce fichier fabrique les salles (murs, sol, socle, bouteille). Ce que chaque
+   salle RACONTE (fresques, objets, tableaux) est décrit dans univers.js.
    ========================================================================== */
 (function () {
   'use strict';
@@ -27,6 +30,9 @@
   G.PLAF = G.SOL - G.H;
   const YM = (G.SOL + G.PLAF) / 2;    // mi-hauteur des murs
   const BLANC = '#FFFFFF', ROSE = '#F977A7';
+  // écran étroit (téléphone, fenêtre réduite) : même condition que dans le CSS et dans parcours.js.
+  // Le cartel passe en bas et la caméra se place autrement, donc le décor peut s'adapter.
+  const ETROIT = matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches;
 
   // --- Petits outils ---
   const rgb = h => {
@@ -35,7 +41,7 @@
     return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
   };
   // mélange deux couleurs hex : t = 0 → a, t = 1 → b
-  const melange = (a, b, t) => {
+  const melange = O.melange = (a, b, t) => {
     const A = rgb(a), B = rgb(b);
     return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')';
   };
@@ -64,10 +70,10 @@
       (k !== 1 ? ` scale(${1 / k})` : '');
   }
 
-  /* Une grande surface (mur, sol, plafond) = un <canvas> minuscule, peint une fois
-     puis étiré aux dimensions voulues. Pourquoi : un <div> de 2600 px avec un dégradé
-     oblige le navigateur à garder des millions de pixels en mémoire ; ici il n'en
-     garde que quelques milliers, et un dégradé étiré reste parfaitement lisse. */
+  /* Une grande surface (mur, sol, plafond) = un <canvas> peint une fois puis étiré
+     aux dimensions voulues. Pourquoi : un <div> de 2600 px avec un dégradé oblige
+     le navigateur à garder des millions de pixels en mémoire ; ici il n'en garde
+     que ce qu'on lui demande (lw × lh), et un dégradé étiré reste parfaitement lisse. */
   function surface(room, o, lw, lh, peindre) {
     const c = document.createElement('canvas');
     c.className = 'pl';
@@ -95,84 +101,329 @@
     ctx.restore();
   }
 
+  /* Une fresque = un dessin SVG peint PAR-DESSUS un mur déjà en place.
+     Le navigateur décode le SVG comme une image, puis on la recopie dans le <canvas>
+     du mur. Pourquoi : la fresque fait alors partie du mur, elle ne coûte aucun
+     élément de plus à déplacer pendant le scroll.
+     src = la partie du dessin à recopier ; miroir = le retourner gauche/droite. */
+  function imageSVG(texte) {
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(texte);
+    return img;
+  }
+  /* Un motif { w, h, d } → une image de pw × ph pixels, exactement la taille à laquelle on va la
+     peindre. Pourquoi : Safari calcule les effets de matière (les nuages de l'enduit) pixel par
+     pixel à la taille de l'IMAGE, pas à celle du <canvas> : une image plus grande que nécessaire
+     lui coûtait trois fois plus de temps pour le même résultat.
+     (ech = pixels de l'image par px du dessin : pour retrouver un morceau du dessin dans l'image) */
+  function imageMotif(m, pw, ph) {
+    const img = imageSVG(O.docSVG(m, pw, ph));
+    img.ech = pw / m.w;
+    // m.fond = la matière du mur (l'enduit) : des nuages sans aucun contour net. On en fait une
+    // image deux fois plus petite, que fresque() étire sous le dessin. Pourquoi : c'est elle qui
+    // coûte cher à Safari, et quatre fois moins de pixels à calculer = quatre fois moins de temps,
+    // sans différence visible puisqu'il n'y a rien de net à perdre.
+    if (m.fond) img.fond = imageSVG(O.docSVG({ w: m.w, h: m.h, d: m.fond }, Math.round(pw * MATIERE), Math.round(ph * MATIERE)));
+    return img;
+  }
+  const MATIERE = .5;
+  /* Le chantier : peindre un dessin SVG dans un <canvas> prend du temps au navigateur (dans
+     Safari, plusieurs dizaines de millisecondes par image, et il y en a plus de cent). Tout
+     peindre d'un coup figerait la page plusieurs secondes au chargement. On fait donc la queue :
+     1. chaque image appartient à une salle, et on peint d'abord la salle où est la caméra,
+        puis celle d'après, et ainsi de suite : ce qu'on regarde est prêt en premier ;
+     2. on peint UNE image par image de l'animation, puis on regarde combien de temps le
+        navigateur a mis à l'afficher : s'il suit sans peine (Chrome), on double la dose à
+        chaque fois ; s'il peine (Safari), on reste à une. (On ne peut pas chronométrer le
+        dessin lui-même : Safari le fait plus tard, au moment d'afficher, et parfois une
+        image après.) Les murs, eux, passent toujours un par un : ce sont les plus lourds,
+        et deux murs dans la même image de l'animation, c'est un à-coup qui se voit.
+     3. pendant qu'on scrolle, on ne peint que la salle où l'on est et la suivante : le reste
+        attend qu'on s'arrête, pour ne pas saccader la marche. */
+  const file = [], journal = [];
+  let prevues = 0;                  // combien d'images le décor compte en tout (pour l'écran de chargement)
+  let salleEnChantier = 0;          // la salle qu'on est en train de construire : ses images portent son numéro
+  let ici = 0, dernierPas = -1e9;   // où est la caméra, et l'heure de son dernier mouvement
+  let enChantier = false, dose = 1, avant = 0, peintes = [];
+  function chantier(salle, tache, lourde) {
+    file.push({ salle, tache, lourde });
+    if (!enChantier) { enChantier = true; avant = 0; requestAnimationFrame(avancer); }
+  }
+  // à quel point une salle presse : celle où l'on est, puis celles de devant, puis celles de derrière
+  const urgence = salle => salle >= ici ? salle - ici : ici - salle + .5;
+  function avancer(t) {
+    // combien de temps a pris l'image précédente (celle où on a peint) ?
+    const duree = avant ? t - avant : 0;
+    if (peintes.length) {
+      dose = duree < 24 ? Math.min(8, dose * 2) : 1;
+      peintes.forEach(p => p.push(Math.round(duree / peintes.length)));
+      peintes = [];
+    }
+    avant = t;
+    const enMarche = performance.now() - dernierPas < 250;
+    for (let n = enMarche ? 1 : dose; n > 0; n--) {
+      let k = -1, u = 1e9;
+      file.forEach((f, i) => { if (urgence(f.salle) < u) { u = urgence(f.salle); k = i; } });
+      if (k < 0 || (enMarche && u > 1)) break;
+      // un mur (lourd : il a sa matière à calculer) passe toujours seul dans son image
+      if (file[k].lourde && peintes.length) break;
+      const f = file.splice(k, 1)[0];
+      peintes.push(f.tache());
+      if (f.lourde) break;
+    }
+    if (file.length || peintes.length) requestAnimationFrame(avancer); else enChantier = false;
+  }
+  /* parcours.js prévient le chantier : camera(numéro de la salle où l'on est, true si on avance).
+     Pour mesurer : dans la console, Oria.chantier.journal donne [salle, largeur, hauteur, heure,
+     durée de l'affichage en ms] de chaque image peinte, et Oria.chantier.reste() ce qu'il reste. */
+  O.chantier = {
+    journal, reste: () => file.length + peintes.length,
+    // de 0 à 1 : la part du décor déjà peinte (js/chargement.js s'en sert)
+    avancement: () => prevues ? Math.min(1, journal.length / prevues) : 1,
+    camera(salle, avance) { ici = salle; if (avance) dernierPas = performance.now(); },
+  };
+  function fresque(canvas, img, src, miroir, apres) {
+    const salle = salleEnChantier, couches = img.fond ? [img.fond, img] : [img];
+    prevues++;
+    const peindre = () => {
+      const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+      // (src est donné en px du dessin : e le convertit en pixels de l'image)
+      const e = img.ech || 1, L = img.naturalWidth / e, H = img.naturalHeight / e;
+      const s = src || { x: 0, y: 0, w: L, h: H }, sx = miroir ? L - s.x - s.w : s.x;
+      ctx.save();
+      if (miroir) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+      // la matière d'abord (une image plus petite, étirée), le dessin par-dessus
+      couches.forEach(im => {
+        const kx = im.naturalWidth / L, ky = im.naturalHeight / H;
+        ctx.drawImage(im, sx * kx, s.y * ky, s.w * kx, s.h * ky, 0, 0, w, h);
+      });
+      ctx.restore();
+      if (apres) apres(ctx, w, h);
+      const ligne = [salle, w, h, Math.round(performance.now())];
+      journal.push(ligne);
+      return ligne;
+    };
+    // on attend que toutes les images soient décodées avant de prendre place dans la file
+    const attendues = couches.filter(im => !(im.complete && im.naturalWidth));
+    if (!attendues.length) chantier(salle, peindre, !!img.fond);
+    else {
+      let n = attendues.length;
+      attendues.forEach(im => im.addEventListener('load', () => { if (!--n) chantier(salle, peindre, !!img.fond); }, { once: true }));
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Chaque salle est affichée en DEUX couches posées l'une sur l'autre : ses murs,
+     puis ses objets. Une couche = une « vue » : une petite scène 3D à elle, avec sa
+     propre perspective (classe .vue dans le CSS).
+
+     Pourquoi ne pas tout mettre dans une seule grande scène 3D ? Parce que c'est alors
+     le navigateur qui devine quel plan passe devant quel autre, et que Safari se trompe
+     dès qu'un grand plan (sol, mur) passe derrière la caméra : le décor de la salle
+     suivante clignotait par-dessus le mur du hall pendant le scroll.
+     Ici l'ordre est écrit noir sur blanc (z-index) et ne dépend plus du navigateur :
+       - la salle la plus proche est peinte par-dessus les suivantes : on ne voit donc
+         celles-ci que par sa porte, comme dans la réalité ;
+       - dans une salle, les objets sont peints par-dessus les murs.
+     ------------------------------------------------------------------------ */
+  function vue(world, ordre, classe) {
+    const v = div('vue', world);
+    v.style.zIndex = ordre;
+    return div('room ' + classe, v);     // .room = ce qui reçoit la transformation de la caméra
+  }
+
   /* ------------------------------------------------------------------------
      Une salle = sol + plafond + 2 murs latéraux + mur du fond (avec ou sans porte)
-     r = { zf, zb, theme, porte, enseigne?, spot? }
+     r = { zf, zb, theme, porte, enseigne?, spot?, univers?, cote? }
      ------------------------------------------------------------------------ */
   function salle(world, r) {
     const t = r.theme, d = r.zf - r.zb, zm = (r.zf + r.zb) / 2;
-    const room = div('room', world);
+    // les deux couches de la salle (voir « vue » plus haut) : la salle la plus proche de
+    // l'entrée a le plus grand numéro d'ordre, elle est donc peinte par-dessus les suivantes
+    const ordre = 1000 - world.children.length;
+    const room = vue(world, ordre, 'room--murs'), objets = vue(world, ordre + 1, 'room--objets');
     const PLINTHE = 20 / G.H;   // hauteur de la plinthe, en proportion du mur
+    const U = r.univers || null;
+    // ce qu'un univers a besoin de savoir sur la salle pour peindre ses murs et son sol
+    const infos = { t, c: r.cote || -1, st: r.spot, zf: r.zf, zb: r.zb, etroit: ETROIT };
 
     // Sol : rotateX(90°) le couche à plat. Son bord « haut » est le fond de la salle.
-    surface(room, { w: G.W + 4, h: d + 4, x: 0, y: G.SOL, z: zm, rx: 90 }, 270, 390, (ctx, w, h) => {
+    // (un sol peint a besoin de plus de pixels qu'un simple dégradé)
+    const lwSol = U ? 900 : 270;
+    surface(room, { w: G.W + 4, h: d + 4, x: 0, y: G.SOL, z: zm, rx: 90 }, lwSol, Math.round(lwSol * d / G.W), (ctx, w, h) => {
       degrade(ctx, w, h, true, [[0, melange(t.c, BLANC, .3)], [1, melange(t.c, BLANC, .46)]]);
-      if (r.spot) {
-        const e = w / G.W, cx = (r.spot.x + G.W / 2) * e, cy = (r.spot.z - r.zb) * e;
-        ctx.globalAlpha = .6; tache(ctx, cx, cy, 760 * e, 900 * e, '255,255,255');     // flaque de lumière
-        ctx.globalAlpha = .4; tache(ctx, cx, cy, r.spot.w * .62 * e, 150 * e, '43,39,98'); // ombre du socle
-        ctx.globalAlpha = 1;
-      }
+      const e = w / G.W, X = x => (x + G.W / 2) * e, Z = z => (z - r.zb) * e;
+      if (r.spot) { ctx.globalAlpha = .6; tache(ctx, X(r.spot.x), Z(r.spot.z), 760 * e, 900 * e, '255,255,255'); ctx.globalAlpha = 1; }   // flaque de lumière
+      if (U && U.sol) U.sol(ctx, Object.assign({ e, X, Z }, infos));
+      if (r.spot) { ctx.globalAlpha = .4; tache(ctx, X(r.spot.x), Z(r.spot.z), r.spot.w * .62 * e, 150 * e, '43,39,98'); ctx.globalAlpha = 1; } // ombre du socle
     });
 
     // Plafond, avec un rail lumineux au centre (il guide le regard vers la porte)
     surface(room, { w: G.W + 4, h: d + 4, x: 0, y: G.PLAF, z: zm, rx: -90 }, 600, 4, (ctx, w, h) => {
-      ctx.fillStyle = melange(t.c, BLANC, .62); ctx.fillRect(0, 0, w, h);
+      // (un peu plus doré dans une salle décorée : les ampoules des guirlandes s'y détachent mieux)
+      ctx.fillStyle = U ? melange(t.c, BLANC, .3) : melange(t.c, BLANC, .62); ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(w / 2 - 10, 0, 20, h);
     });
 
     // Murs latéraux : un peu plus sombres que le mur du fond, pour lire le volume
+    const plinthe = (ctx, w, h) => { ctx.fillStyle = (U && U.plinthe) || t.ombre; ctx.fillRect(0, h * (1 - PLINTHE), w, h * PLINTHE); };
     const peindreCote = (ctx, w, h) => {
       degrade(ctx, w, h, false, [[0, melange(t.c2, t.ombre, .55)], [.5, melange(t.c2, t.ombre, .14)], [1, melange(t.c2, t.ombre, .55)]]);
-      ctx.fillStyle = t.ombre; ctx.fillRect(0, h * (1 - PLINTHE), w, h * PLINTHE);
+      plinthe(ctx, w, h);
     };
-    surface(room, { w: d + 4, h: G.H + 4, x: -G.W / 2, y: YM, z: zm, ry: 90 }, 64, 345, peindreCote);
-    surface(room, { w: d + 4, h: G.H + 4, x: G.W / 2, y: YM, z: zm, ry: -90 }, 64, 345, peindreCote);
+    [-1, 1].forEach(s => {          // s = -1 : mur gauche, +1 : mur droit
+      const dessin = U && (s === infos.c ? U.murStation : U.murFace);
+      // (une salle plus profonde a une image plus large : la même finesse partout)
+      const lw = dessin ? Math.round(1560 * d / G.D) : 64, lh = dessin ? 690 : 345;
+      const mur = surface(room, { w: d + 4, h: G.H + 4, x: s * G.W / 2, y: YM, z: zm, ry: -s * 90 }, lw, lh, peindreCote);
+      // sur le mur de droite on retourne le dessin, pour que son début reste du côté de l'entrée
+      if (dessin) fresque(mur, imageMotif(dessin(infos), lw, lh), null, s === 1, plinthe);
+    });
 
     // Mur du fond : plus clair en haut (la lumière vient du plafond)
     const peindreFond = (ctx, w, h) => {
       degrade(ctx, w, h, true, [[0, melange(t.c, BLANC, .16)], [.45, t.c], [1, melange(t.c, t.ombre, .3)]]);
-      ctx.fillStyle = t.ombre; ctx.fillRect(0, h * (1 - PLINTHE), w, h * PLINTHE);
+      plinthe(ctx, w, h);
     };
+    // (le mur du fond d'une salle à porte est peint en trois morceaux, à 0,7 pixel par px du dessin ; sans porte, à 0,5)
+    const mFond = U && U.murFond ? U.murFond(infos) : null;
+    const eFond = r.porte ? .7 : .5;
+    const imgFond = mFond ? imageMotif(mFond, Math.round(mFond.w * eFond), Math.round(mFond.h * eFond)) : null;
+    const retourne = infos.c === 1;   // la fresque du fond est dessinée pour une bouteille à gauche
     if (!r.porte) {
-      surface(room, { w: G.W + 4, h: G.H + 4, x: 0, y: YM, z: r.zb }, 8, 345, peindreFond);
+      const mur = surface(room, { w: G.W + 4, h: G.H + 4, x: 0, y: YM, z: r.zb }, imgFond ? 900 : 8, imgFond ? 575 : 345, peindreFond);
+      if (imgFond) fresque(mur, imgFond, null, retourne, plinthe);
     } else {
       const pw = (G.W - G.PORTE.w) / 2, lh = G.H - G.PORTE.h, ep = G.PORTE.ep;
       [-1, 1].forEach(s => {
         // pan de mur à gauche / à droite de la porte
-        surface(room, { w: pw + 2, h: G.H + 4, x: s * (G.PORTE.w / 2 + pw / 2), y: YM, z: r.zb }, 8, 345, peindreFond);
+        const pan = surface(room, { w: pw + 2, h: G.H + 4, x: s * (G.PORTE.w / 2 + pw / 2), y: YM, z: r.zb },
+          imgFond ? 434 : 8, imgFond ? 805 : 345, peindreFond);
+        if (imgFond) fresque(pan, imgFond, { x: s < 0 ? 0 : G.W - pw, y: 0, w: pw, h: G.H }, retourne, plinthe);
         // épaisseur du mur dans l'ouverture (couleur unie : ça ne coûte rien au navigateur)
         const tab = div('pl', room);
         place(tab, { w: ep, h: G.PORTE.h, x: s * G.PORTE.w / 2, y: G.SOL - G.PORTE.h / 2, z: r.zb - ep / 2, ry: -s * 90 });
         tab.style.background = t.ombre;
       });
       // pan de mur au-dessus de la porte : le haut du même dégradé
-      surface(room, { w: G.PORTE.w + 2, h: lh + 2, x: 0, y: G.PLAF + lh / 2, z: r.zb }, 8, Math.round(345 * lh / G.H), (ctx, w, h) => {
-        const total = h * G.H / lh;
-        const g = ctx.createLinearGradient(0, 0, 0, total);
-        g.addColorStop(0, melange(t.c, BLANC, .16)); g.addColorStop(.45, t.c); g.addColorStop(1, melange(t.c, t.ombre, .3));
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      });
+      const linteau = surface(room, { w: G.PORTE.w + 2, h: lh + 2, x: 0, y: G.PLAF + lh / 2, z: r.zb },
+        imgFond ? 392 : 8, Math.round((imgFond ? 805 : 345) * lh / G.H), (ctx, w, h) => {
+          const total = h * G.H / lh;
+          const g = ctx.createLinearGradient(0, 0, 0, total);
+          g.addColorStop(0, melange(t.c, BLANC, .16)); g.addColorStop(.45, t.c); g.addColorStop(1, melange(t.c, t.ombre, .3));
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        });
+      if (imgFond) fresque(linteau, imgFond, { x: pw, y: 0, w: G.PORTE.w, h: lh }, retourne);
       const dessous = div('pl', room);
       place(dessous, { w: G.PORTE.w, h: ep, x: 0, y: G.SOL - G.PORTE.h, z: r.zb - ep / 2, rx: -90 });
       dessous.style.background = melange(t.ombre, '#2B2762', .1);
 
       // Enseigne au-dessus de la porte : annonce la salle suivante
       if (r.enseigne) {
-        const e = r.enseigne, ens = div('pl enseigne', room);
+        const e = r.enseigne, ens = div('pl enseigne', objets);
         place(ens, { w: G.PORTE.w, h: lh, x: 0, y: G.PLAF + lh / 2, z: r.zb + 2 });
         ens.style.cssText += `;--sur-mur:${t.sur};--c:${e.theme.c};--sur:${e.theme.sur}`;
         ens.innerHTML = `<b>${e.num}</b><span>${e.nom}</span>`;
       }
     }
-    return { el: room, zf: r.zf, zb: r.zb };
+    // el = la couche des murs, objets = celle des objets, vues = leurs deux conteneurs (pour masquer la salle)
+    return { el: room, objets, vues: [room.parentNode, objets.parentNode], zf: r.zf, zb: r.zb };
   }
 
   // Un cadre accroché à un mur latéral (cote : -1 = mur gauche, +1 = mur droit)
-  function cadre(r, cote, z, html) {
-    const c = div('pl cadre', r.el);
+  function cadre(parent, cote, z, html) {
+    const c = div('pl cadre', parent);
     place(c, { w: 400, h: 520, x: cote * (G.W / 2 - 3), y: -70, z, ry: -cote * 90 });
     c.innerHTML = html;
+    return c;
+  }
+
+  /* ------------------------------------------------------------------------
+     La boîte à outils qu'on prête à un univers pour meubler SA salle.
+     Tout ce qu'il pose va dans la couche « objets » de la salle.
+
+     Chaque objet du décor est un dessin SVG transformé UNE fois en image
+     (un <canvas>). Pourquoi : pendant le scroll, le navigateur n'a plus qu'à
+     déplacer des images toutes prêtes, même si le dessin est très détaillé
+     (un arbre = 170 feuilles) ou passe par des effets de peinture coûteux.
+     k = finesse de l'image : k pixels par px du décor (plus pour ce qu'on voit de près).
+     ------------------------------------------------------------------------ */
+  function outils(r, o) {
+    const groupe = r.objets, vivants = [];
+    // sur petit écran, des images moins lourdes : un téléphone a moins de mémoire (et l'écran est petit)
+    const leger = ETROIT ? .7 : 1;
+    const toile = (m, larg, k, classe) => {
+      const c = document.createElement('canvas');
+      k *= leger;
+      c.width = Math.round(larg * k); c.height = Math.round(larg * m.h / m.w * k);
+      if (classe) c.className = classe;
+      fresque(c, imageSVG(O.docSVG(m, c.width, c.height)));
+      return c;
+    };
+    return {
+      G, c: o.cote, zf: r.zf, zb: r.zb, st: o.st, theme: o.theme, salle: o.salle, etroit: ETROIT, vivants,
+
+      /* Un panneau découpé, debout face à nous (comme un décor de théâtre).
+         m = motif { w, h, d } ; p = { larg, x, y, z } où (x, y) est son centre. */
+      plan(m, p) {
+        const c = toile(m, p.larg, p.k || 1.5, 'pl deco ' + (p.classe || ''));
+        groupe.appendChild(c);
+        place(c, { w: p.larg, h: p.larg * m.h / m.w, x: p.x, y: p.y, z: p.z });
+        return c;
+      },
+
+      // Le même, posé par terre : on donne où sont ses pieds (le sol si on ne dit rien)
+      poser(m, p) {
+        const h = p.larg * m.h / m.w;
+        return this.plan(m, Object.assign({}, p, { y: (p.pied === undefined ? G.SOL : p.pied) - h / 2 }));
+      },
+
+      /* Suspendu au plafond par une ficelle ; bas = hauteur du bas du motif.
+         La ficelle et l'objet sont dans le même panneau, qui se balance d'un bloc. */
+      pendre(m, p) {
+        const e = p.larg / m.w, h = m.h * e, long = p.bas - G.PLAF - h;
+        const el = div('pl deco pendu', groupe);
+        place(el, { w: p.larg, h: p.bas - G.PLAF, x: p.x, y: (G.PLAF + p.bas) / 2, z: p.z });
+        const bras = div('pendu__bras', el);
+        bras.style.cssText = `--t:${(5 + rnd() * 4).toFixed(1)}s;--delai:-${(rnd() * 8).toFixed(1)}s`;
+        div('fil', bras).style.height = (long + (m.accroche || 0) * e) + 'px';
+        const c = toile(m, p.larg, p.k || 1.5);
+        c.style.cssText = `top:${long}px;width:${p.larg}px;height:${h}px`;
+        bras.appendChild(c);
+        return el;
+      },
+
+      // Un dessin à glisser dans du HTML (un tableau, un texte de mur) : renvoie le <canvas>
+      dessin(m, larg) {
+        const c = toile(m, larg, 2);
+        c.style.cssText = `display:block;width:${larg}px;height:${larg * m.h / m.w}px`;
+        return c;
+      },
+
+      // Un panneau libre rempli de HTML ; p = { w, h, x, y, z } (x, y = son centre)
+      panneau(html, p, classe) {
+        const el = div('pl ' + (classe || ''), groupe);
+        place(el, p);
+        el.innerHTML = html;
+        return el;
+      },
+
+      /* Un dessin rond glissé DANS l'arche, centré sur la bouteille (R = son rayon).
+         L'arche le découpe à sa forme ; renvoie le <svg>, pour pouvoir l'animer. */
+      halo(dessin, R) {
+        const a = o.arche;
+        a.style.overflow = 'hidden';
+        a.innerHTML = `<svg class="halo" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" ` +
+          `style="left:${a.offsetWidth / 2 - R}px;top:${o.yObjet - R}px;width:${2 * R}px;height:${2 * R}px">${dessin}</svg>`;
+        return a.firstElementChild;
+      },
+
+      // Un tableau sur un mur latéral
+      cadre(cote, z, html) { return cadre(groupe, cote, z, html); },
+
+      // Une fonction rappelée quand la caméra bouge (elle reçoit sa profondeur z)
+      vivant(fn) { vivants.push(fn); },
+    };
   }
 
   /* ------------------------------------------------------------------------
@@ -197,14 +448,17 @@
     place(objet, { w: o.w, h: o.h, x: o.x, y: hautSocle - o.h / 2 + 8, z: o.z + 3, k: 2 });
     objet.innerHTML = o.svg;
 
-    for (let i = 0; i < 8; i++) {
+    // Les bulles : n = combien, d = diamètres mini/maxi, t = durées de montée mini/maxi (s).
+    // Chaque univers peut les régler pour raconter SA boisson (vive, pétillante, fine…).
+    const B = o.bulles || { n: 8, d: [10, 32], t: [5, 10] };
+    for (let i = 0; i < B.n; i++) {
       const b = div('fizz', room);
       const cote = rnd() < .5 ? -1 : 1;
       place(b, { w: 0, h: 0, x: o.x + cote * (o.w / 2 + 20 + rnd() * 170), y: hautSocle - rnd() * 240, z: o.z + (rnd() - .35) * 240 });
-      b.innerHTML = `<i class="${rnd() < .4 ? 'plein' : ''}" style="--bulle:${o.bulle};--d:${Math.round(10 + rnd() * 22)}px;--t:${(5 + rnd() * 5).toFixed(1)}s;--delai:-${(rnd() * 9).toFixed(1)}s"></i>`;
+      b.innerHTML = `<i class="${rnd() < .4 ? 'plein' : ''}" style="--bulle:${o.bulle};--d:${Math.round(B.d[0] + rnd() * (B.d[1] - B.d[0]))}px;--t:${(B.t[0] + rnd() * (B.t[1] - B.t[0])).toFixed(1)}s;--delai:-${(rnd() * 9).toFixed(1)}s"></i>`;
     }
-    // la boîte que la caméra doit cadrer à cet arrêt
-    return { x: o.x, y: hautSocle - o.h / 2, z: o.z, w: o.w, h: o.h };
+    // la boîte que la caméra doit cadrer à cet arrêt (+ le fond, pour qu'un univers puisse l'habiller)
+    return { x: o.x, y: hautSocle - o.h / 2, z: o.z, w: o.w, h: o.h, fond };
   }
 
   /* ------------------------------------------------------------------------
@@ -212,54 +466,76 @@
      data = { hall: theme, rose: theme, salles: [...], pack: { cote } }
      ------------------------------------------------------------------------ */
   O.construire = function (world, data) {
-    const S = data.salles, rooms = [], stations = [];
+    const S = data.salles, rooms = [], stations = [], vivants = [];
     let zf = G.HALL.zf, zb = G.HALL.zb;
+    salleEnChantier = 0;
 
+    const UH = (O.univers || {}).hall || null;
     rooms.push(salle(world, {
-      zf, zb, theme: data.hall, porte: true,
+      zf, zb, theme: data.hall, porte: true, univers: UH,
       enseigne: { num: S[0].num, nom: S[0].temps, theme: S[0].theme },
     }));
 
     S.forEach((s, i) => {
+      salleEnChantier = i + 1;
       zf = zb; zb = zf - G.D;
       const cote = s.cote === 'droite' ? 1 : -1;
       const x = cote * G.ST_X, z = zf - G.ST_Z, suivante = S[i + 1];
+      const U = (O.univers || {})[s.univers] || null;
       const r = salle(world, {
-        zf, zb, theme: s.theme, porte: true, spot: { x, z, w: G.SOCLE.w },
+        zf, zb, theme: s.theme, porte: true, spot: { x, z, w: G.SOCLE.w }, cote, univers: U,
         enseigne: suivante
           ? { num: suivante.num, nom: suivante.temps, theme: suivante.theme }
           : { num: '×4', nom: 'Le pack', theme: data.rose },
       });
-      stations.push(station(r.el, {
+      const st = station(r.objets, {
         x, z, w: G.BT.w, h: G.BT.h, socle: G.SOCLE, fond: 'arche', bulle: BLANC, svg: O.bouteille(s),
-      }));
-      // deux cadres par salle : le chiffre côté œuvre, une composition de bulles en face
-      const zc = zf - 2090, n = S.length;
-      cadre(r, cote, zc, `<div class="cadre__art art-num"><b>${s.num}</b><span>${s.temps}</span></div>`);
-      cadre(r, -cote, zc, `<div class="cadre__art art-bulles" style="--a:${S[(i + 1) % n].theme.c};--b:${S[(i + n - 1) % n].theme.c}"><i></i><i></i><i></i></div>`);
+        bulles: U && U.bulles,
+      });
+      stations.push(st);
+      if (U && U.decor) {
+        // la salle a son univers : c'est lui qui meuble
+        // (yObjet = hauteur du milieu de la bouteille, mesurée depuis le haut de l'arche)
+        const D = outils(r, { cote, st: { x, z, y: st.y }, theme: s.theme, salle: s, arche: st.fond, yObjet: st.y - (G.SOL - 860) });
+        U.decor(D);
+        D.vivants.forEach(fn => vivants.push({ salle: rooms.length, fn }));
+      } else {
+        // salle nue : deux cadres, le chiffre côté œuvre, une composition de bulles en face
+        const zc = zf - 2090, n = S.length;
+        cadre(r.objets, cote, zc, `<div class="cadre__art art-num"><b>${s.num}</b><span>${s.temps}</span></div>`);
+        cadre(r.objets, -cote, zc, `<div class="cadre__art art-bulles" style="--a:${S[(i + 1) % n].theme.c};--b:${S[(i + n - 1) % n].theme.c}"><i></i><i></i><i></i></div>`);
+      }
       rooms.push(r);
     });
 
     // --- Salle du pack ---
     // (plus profonde que les autres : il faut du recul pour lire l'affiche du fond
     //  sans que le pack reste dans le champ)
+    salleEnChantier = S.length + 1;
     zf = zb; zb = zf - 3000;
-    const xp = (data.pack.cote === 'droite' ? 1 : -1) * 400, zp = zf - 1300;
-    const rp = salle(world, { zf, zb, theme: data.hall, porte: false, spot: { x: xp, z: zp, w: 640 } });
+    const cotePack = data.pack.cote === 'droite' ? 1 : -1, xp = cotePack * 400, zp = zf - 1300;
+    const UP = (O.univers || {}).pack || null;
+    const rp = salle(world, { zf, zb, theme: data.hall, porte: false, spot: { x: xp, z: zp, w: 640 }, cote: cotePack, univers: UP });
     rooms.push(rp);
-    const pack = station(rp.el, {
+    const pack = station(rp.objets, {
       x: xp, z: zp, w: 375, h: 640, socle: { w: 640, h: 120 }, fond: 'disque', bulle: ROSE,
       svg: O.pack(S.map(s => ({ c: s.theme.c, sur: s.theme.sur, num: s.num }))),
+      bulles: UP && UP.bulles,
     });
+    if (UP && UP.decor) {
+      const D = outils(rp, { cote: cotePack, st: { x: xp, z: zp, y: pack.y }, theme: data.hall, arche: pack.fond, yObjet: 350 });
+      UP.decor(D);
+      D.vivants.forEach(fn => vivants.push({ salle: rooms.length - 1, fn }));
+    }
 
-    const tag = div('pl prix-tag', rp.el);
+    const tag = div('pl prix-tag', rp.objets);
     place(tag, { w: 250, h: 126, x: xp - 215, y: G.SOL - 66, z: zp + 150, k: 2 });
     tag.style.transform += ' rotate(-3deg)';
     tag.innerHTML = '<div class="prix-tag__bande">PACK 4 × 75 CL</div><div class="prix-tag__corps"><span>Pack Réveillon</span><b>5,49 €</b></div>';
 
     // Affiche « Menu des accords » sur le dernier mur
     const menu = { w: 620, h: 860, x: 0, y: -100, z: zb + 4 };
-    const affiche = div('pl affiche', rp.el);
+    const affiche = div('pl affiche', rp.objets);
     place(affiche, Object.assign({ k: 1.5 }, menu));
     affiche.innerHTML = `
       <div class="affiche__cadre">
@@ -274,6 +550,17 @@
         <p class="affiche__bas">Servir bien frais, entre 6 et 8 °C.</p>
       </div>`;
 
-    return { rooms, stations, pack, menu };
+    // vivants = les éléments du décor qui bougent avec la caméra (voir parcours.js)
+    // --- Le décor du hall ---
+    // (posé en dernier : les objets pendus tirent au sort leur balancement, et le faire ici
+    //  ne change rien au tirage des salles déjà construites)
+    if (UH && UH.decor) {
+      salleEnChantier = 0;
+      const D = outils(rooms[0], { cote: -1, theme: data.hall });
+      UH.decor(D);
+      D.vivants.forEach(fn => vivants.push({ salle: 0, fn }));
+    }
+
+    return { rooms, stations, pack, menu, vivants };
   };
 })();

@@ -60,6 +60,87 @@ a { color: inherit; }
 .btn--ghost { background: transparent; color: var(--encre); }
 :focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
 
+/* ---------- L'écran de chargement ----------
+   Il n'existe qu'avec JavaScript (sans lui, rien n'est à charger) et il est affiché dès la
+   première image de la page. Tout ce qui bouge ici ne bouge que par « transform » : c'est
+   la seule animation que le navigateur sait faire tourner à part, donc sans à-coups, même
+   pendant qu'il est occupé à peindre le décor derrière. */
+.chargement { display: none; }
+.js .chargement {
+  position: fixed; inset: 0; z-index: 20; overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--creme); color: var(--encre);
+  /* filet de sécurité : si le script ne tourne pas, l'écran s'efface tout seul après 12 s */
+  animation: chargement-secours .6s ease 12s forwards;
+}
+@keyframes chargement-secours { to { opacity: 0; visibility: hidden; } }
+
+/* Une vague de boisson = un grand aplat de la couleur d'une salle (--c vient de .t-jaune, etc.)
+   qui monte du bas de l'écran d'un seul mouvement quand js/chargement.js lui ajoute .monte.
+   En attendant, elle n'est pas rangée sous l'écran mais posée dedans, transparente : Safari ne
+   dessine pas ce qui est hors de l'écran, et la crête arrivait alors en retard sur la montée
+   (un bord tout droit pendant un dixième de seconde). */
+.chargement__flot {
+  position: absolute; inset: 0; background: var(--c); color: var(--c);
+  transform: translateY(70px); opacity: 0; will-change: transform, opacity;
+}
+.chargement__flot.monte { animation: flot-monte 1s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes flot-monte {
+  from { transform: translateY(calc(100% + 90px)); opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
+}
+/* le dessus de la vague : une ondulation plus large que l'écran, qui défile en boucle
+   d'exactement une ondulation (25 % de sa largeur) : on ne voit pas le raccord */
+.vague {
+  position: absolute; left: 0; bottom: calc(100% - 1px);
+  width: max(2400px, 134vw); height: 60px; fill: currentColor;
+  animation: vague-file 3.4s linear infinite;
+}
+@keyframes vague-file { to { transform: translateX(-25%); } }
+/* la mousse : la même ondulation en blanc, un peu plus haute et à contretemps, qui dépasse par endroits */
+.vague--mousse { bottom: calc(100% + 8px); fill: #fff; opacity: .62; animation-duration: 5.4s; animation-delay: -1.9s; }
+/* le dessous de la dernière vague (on le voit quand elle s'envole) */
+.vague--bas { bottom: auto; top: calc(100% - 1px); animation-name: vague-file-bas; animation-duration: 4.4s; }
+@keyframes vague-file-bas { from { transform: scaleY(-1) translateX(-25%); } to { transform: scaleY(-1) translateX(0); } }
+
+/* les bulles : elles partent du bas et traversent l'écran en zigzaguant un peu.
+   --x : où, --d : diamètre, --t : durée de la montée, --delai : décalage du départ */
+.chargement__bulles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.chargement__bulles i {
+  position: absolute; left: var(--x); bottom: calc(var(--d) * -1.5);
+  width: var(--d); height: var(--d); border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, .9);
+  animation: bulle-monte var(--t) linear var(--delai) infinite; will-change: transform;
+}
+.chargement__bulles i:nth-child(3n) { border-color: transparent; background: rgba(255, 255, 255, .6); }
+@keyframes bulle-monte {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(13px, -30vh, 0); }
+  50% { transform: translate3d(-9px, -60vh, 0); }
+  75% { transform: translate3d(11px, -90vh, 0); }
+  100% { transform: translate3d(0, -122vh, 0); }
+}
+
+/* le logo flotte à la surface (d'une seule couleur : il doit rester lisible sur les quatre) */
+.chargement__logo {
+  position: relative; display: block; width: min(320px, 60vw); height: auto; --logo-bulle: currentColor;
+  animation: logo-flotte 2.6s ease-in-out infinite alternate;
+}
+@keyframes logo-flotte { from { transform: translateY(-6px) rotate(-1.4deg); } to { transform: translateY(7px) rotate(1.4deg); } }
+
+/* L'ouverture (.est-fini) : il ne reste que la dernière vague, qui couvre tout l'écran.
+   Le fond devient transparent, elle s'envole vers le haut et découvre le hall. */
+.js .chargement.est-fini { background: transparent; pointer-events: none; animation: none; }
+.chargement.est-fini .chargement__flot { visibility: hidden; }
+.chargement.est-fini .chargement__flot.t-corail { visibility: visible; opacity: 1; animation: flot-sort .95s cubic-bezier(.6, 0, .3, 1) forwards; }
+@keyframes flot-sort { from { transform: translateY(0); } to { transform: translateY(calc(-100% - 110px)); } }
+/* le logo et les bulles sont « dans » la boisson : ils partent avec elle, du même mouvement */
+.chargement.est-fini .chargement__logo, .chargement.est-fini .chargement__bulles { animation: flot-emporte .95s cubic-bezier(.6, 0, .3, 1) forwards; }
+@keyframes flot-emporte { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 110px)); } }
+/* L'ouverture sans animation (.est-fondu) : un simple fondu. Sert si on a demandé moins de
+   mouvement, ou si le chargement a pris trop longtemps et qu'on ouvre avant la fin des vagues. */
+.js .chargement.est-fondu { opacity: 0; visibility: hidden; pointer-events: none; animation: none; transition: opacity .5s ease, visibility 0s .5s; }
+
 /* ---------- 3. En-tête & hall ---------- */
 .topbar {
   position: fixed; inset: 0 0 auto 0; z-index: 5; height: var(--bar-h);
@@ -123,6 +204,12 @@ a { color: inherit; }
 .js .stop.is-active { visibility: visible; transition-delay: 0s; }
 .js .stop[data-cote="gauche"] { justify-content: flex-end; }   /* œuvre à gauche → cartel à droite */
 .js .stop[data-cote="droite"] { justify-content: flex-start; }
+/* Dans une salle qui a son univers, le cartel se range en bas de l'écran : au-dessus de lui,
+   on voit le mur du fond et ce qui pend du plafond, au lieu de les cacher.
+   (356px ≈ un cartel + la marge voulue) */
+.js .stop.salle[data-univers] { align-items: flex-end; padding-bottom: clamp(12px, calc(45.6vh - 356px), 22vh); }
+/* fenêtre large mais basse : on allège le cartel (la phrase est déjà sur l'étiquette de la bouteille) */
+@media (min-width: 761px) and (max-height: 700px) { .js .stop.salle[data-univers] .cartel__citation { display: none; } }
 
 .js .stop > * {
   opacity: 0; transform: translateY(26px);
@@ -188,10 +275,15 @@ a { color: inherit; }
 /* ---------- 5. Décor 3D ---------- */
 .scene { display: none; }
 .js .scene { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--creme); }
-/* .lens = l'objectif : un point au centre de l'écran. perspective = distance œil → écran.
+/* .lens = l'objectif : un point au centre de l'écran (la perspective, distance œil → écran, est sur chaque .vue).
    --s met tout le décor à l'échelle de la hauteur de fenêtre (calculé dans parcours.js). */
-.lens { position: absolute; left: 50%; top: 50%; width: 0; height: 0; perspective: 1000px; transform: scale(var(--s, 1)); }
-.world, .room { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.lens { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: scale(var(--s, 1)); }
+.world { position: absolute; left: 0; top: 0; }
+/* .vue = une couche du décor (les murs d'une salle, ou ses objets) : une petite scène 3D à elle.
+   Les vues s'empilent comme des calques, dans l'ordre de leur z-index (posé dans galerie.js) :
+   c'est cet ordre, et non le tri 3D du navigateur, qui décide qu'un mur cache la salle suivante. */
+.vue { position: absolute; left: 0; top: 0; width: 0; height: 0; perspective: 1000px; }
+.room { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 .pl, .fizz { position: absolute; left: 0; top: 0; }
 
 /* Enseigne au-dessus de chaque porte : annonce la salle suivante */
@@ -215,6 +307,22 @@ a { color: inherit; }
 .art-bulles i:nth-child(1) { width: 190px; height: 190px; left: 32px; bottom: 44px; background: var(--b); }
 .art-bulles i:nth-child(2) { width: 120px; height: 120px; right: 34px; top: 96px; border: 26px solid var(--creme); }
 .art-bulles i:nth-child(3) { width: 46px; height: 46px; left: 96px; top: 54px; background: #2B2762; }
+
+
+/* Décor des univers (js/univers.js) : des images découpées, posées ou suspendues dans la salle */
+.deco { pointer-events: none; }
+.au-sol { transition: opacity .4s ease; }   /* posé par terre : peut s'effacer sur écran étroit (voir plus bas) */
+/* ce qui pend du plafond : une ficelle + l'objet, qui se balancent à peine, chacun à son rythme */
+.pendu__bras { position: absolute; inset: 0; transform-origin: 50% 0; animation: balance var(--t, 7s) ease-in-out var(--delai, 0s) infinite alternate; }
+.pendu__bras canvas { position: absolute; left: 0; }
+.fil { position: absolute; left: 50%; top: 0; width: 2px; margin-left: -1px; background: #B9935A; opacity: .75; }
+@keyframes balance { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
+/* les halos des guirlandes scintillent doucement, une ampoule sur deux à contretemps */
+.lueur { animation: scintille 2.6s ease-in-out infinite alternate; }
+.lueur--2 { animation-duration: 3.4s; animation-delay: -1.7s; }
+@keyframes scintille { from { opacity: .35; } to { opacity: 1; } }
+/* le dessin glissé dans l'arche, derrière la bouteille */
+.halo { position: absolute; }
 
 /* Fonds derrière les œuvres */
 .arche { border-radius: 200px 200px 0 0; background: linear-gradient(180deg, #FFFCF8, var(--creme) 55%, #F3DFCB); box-shadow: 0 0 0 10px rgba(255, 255, 255, .28); }
@@ -288,6 +396,9 @@ a { color: inherit; }
   .plan__pt { min-width: 29px; height: 29px; padding: 0 6px; font-size: 12.5px; }
 
   .js .stop, .js .stop[data-cote] { align-items: flex-end; justify-content: center; padding: calc(var(--bar-h) + 6px) 12px 14px; }
+  .js .stop.salle[data-univers] { padding-bottom: 14px; }   /* sur téléphone le cartel reste tout en bas, comme les autres */
+  /* le cartel occupe le bas de l'écran : ce qui est posé par terre serait coupé en deux, on l'efface le temps de l'arrêt */
+  .room.is-arret .au-sol { opacity: 0; }
   .cartel { width: 100%; max-width: 520px; border-radius: 22px; }
   .cartel__corps { padding: 16px 18px 18px; }
   .cartel__titre { font-size: 25px; margin-bottom: 8px; }
@@ -323,6 +434,8 @@ html:not(.js) .piste { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .fizz, .hint__trait::after { display: none; animation: none; }
+  .pendu__bras, .lueur, .chargement__logo { animation: none; }
+  .chargement__flot, .chargement__bulles { display: none; }      /* pas de vagues : le logo sur fond crème, puis un fondu */
   .js .stop > *, .js .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
 }
 
