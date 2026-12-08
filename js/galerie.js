@@ -33,6 +33,17 @@
   // écran étroit (téléphone, fenêtre réduite) : même condition que dans le CSS et dans parcours.js.
   // Le cartel passe en bas et la caméra se place autrement, donc le décor peut s'adapter.
   const ETROIT = matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches;
+  /* FIN = la finesse des images du décor, réglée sur l'écran du visiteur.
+     Tout le décor (murs, sols, objets) est peint une fois au chargement, en images dont la
+     taille est fixée ici. Ces tailles sont justes pour un écran d'environ 1250 pixels de
+     haut ou plus. Sur un écran plus petit (un portable en 1366 × 768, par exemple), le décor
+     est affiché plus petit : les pixels en trop ne se voient pas, mais ils coûtent quand même
+     du temps de peinture au chargement et de la mémoire. On peint donc moins fin, jusqu'à
+     moitié moins (FIN = .5, soit quatre fois moins de pixels). FIN ne dépasse jamais 1 : sur
+     un grand écran, rien ne change.
+     (On regarde l'écran et pas la fenêtre : ainsi agrandir la fenêtre ne rend jamais flou.
+      Et on compte au plus 2 pixels par point : un téléphone à 3 n'a pas besoin de plus.) */
+  const FIN = Math.min(1, Math.max(.5, (screen.height || 1250) * Math.min(window.devicePixelRatio || 1, 2) / 1250));
 
   // --- Petits outils ---
   const rgb = h => {
@@ -74,11 +85,14 @@
      aux dimensions voulues. Pourquoi : un <div> de 2600 px avec un dégradé oblige
      le navigateur à garder des millions de pixels en mémoire ; ici il n'en garde
      que ce qu'on lui demande (lw × lh), et un dégradé étiré reste parfaitement lisse. */
-  function surface(room, o, lw, lh, peindre) {
-    const c = document.createElement('canvas');
+  function surface(room, o, lw, lh, peindre, fin) {
+    const c = document.createElement('canvas'), ctx = c.getContext('2d');
     c.className = 'pl';
-    c.width = lw; c.height = lh;
-    peindre(c.getContext('2d'), lw, lh);
+    c.width = Math.round(lw * (fin || 1)); c.height = Math.round(lh * (fin || 1));
+    // fin = peindre moins fin (voir FIN) : l'image est plus petite, mais « peindre » dessine
+    // toujours dans un repère de lw × lh, il n'a donc rien à savoir de la taille réelle
+    ctx.scale(c.width / lw, c.height / lh);
+    peindre(ctx, lw, lh);
     room.appendChild(c);
     place(c, o);
     return c;
@@ -134,7 +148,7 @@
         puis celle d'après, et ainsi de suite : ce qu'on regarde est prêt en premier ;
      2. on peint UNE image par image de l'animation, puis on regarde combien de temps le
         navigateur a mis à l'afficher : s'il suit sans peine (Chrome), on double la dose à
-        chaque fois ; s'il peine (Safari), on reste à une. (On ne peut pas chronométrer le
+        chaque fois ; s'il peine (Safari), on reste à une (« sans peine » : voir « seuil » plus bas). (On ne peut pas chronométrer le
         dessin lui-même : Safari le fait plus tard, au moment d'afficher, et parfois une
         image après.) Les murs, eux, passent toujours un par un : ce sont les plus lourds,
         et deux murs dans la même image de l'animation, c'est un à-coup qui se voit.
@@ -145,6 +159,19 @@
   let salleEnChantier = 0;          // la salle qu'on est en train de construire : ses images portent son numéro
   let ici = 0, dernierPas = -1e9;   // où est la caméra, et l'heure de son dernier mouvement
   let enChantier = false, dose = 1, avant = 0, peintes = [];
+  /* « Il suit sans peine » = l'image a duré moins de 24 ms. Ce seuil suppose une machine qui
+     affiche 60 images par seconde (16,7 ms chacune) quand on ne lui demande rien. Or certaines
+     plafonnent à 30, même à vide : un portable sur batterie dont le navigateur économise
+     l'énergie, un écran à 30 Hz, une carte graphique faible. Chez elles aucune image ne dure
+     moins de 24 ms : on croirait que le navigateur peine, la dose resterait à une, et le décor
+     mettrait quatre fois plus de temps à se peindre (mesuré : 4,6 s au lieu de 1,1 s).
+     Donc, après trois images lentes de suite, on mesure la vraie cadence de la machine : trois
+     images sans rien peindre, on garde celle du milieu (la médiane : ni l'image de rattrapage,
+     trop courte, ni celle qui traîne encore, trop longue), et le seuil devient 1,45 fois cette
+     durée, sans jamais descendre sous 24 ms (16,7 × 1,45 = 24 : sur une machine à 60 images par
+     seconde, rien ne change). */
+  let seuil = 24, cadence = 0, lentes = 0, courtes = 0, aVide = 0;
+  const vides = [];
   function chantier(salle, tache, lourde) {
     file.push({ salle, tache, lourde });
     if (!enChantier) { enChantier = true; avant = 0; requestAnimationFrame(avancer); }
@@ -154,12 +181,25 @@
   function avancer(t) {
     // combien de temps a pris l'image précédente (celle où on a peint) ?
     const duree = avant ? t - avant : 0;
-    if (peintes.length) {
-      dose = duree < 24 ? Math.min(8, dose * 2) : 1;
+    avant = t;
+    if (aVide) {
+      // mesure de la cadence en cours : on ne peint rien, on note juste la durée de l'image
+      vides.push(duree);
+      if (--aVide) { requestAnimationFrame(avancer); return; }
+      cadence = vides.sort((a, b) => a - b)[1];
+    } else if (peintes.length) {
+      const suit = duree < seuil;
+      dose = suit ? Math.min(8, dose * 2) : 1;
+      lentes = suit ? 0 : lentes + 1;
       peintes.forEach(p => p.push(Math.round(duree / peintes.length)));
       peintes = [];
+      if (lentes === 3 && !vides.length) { aVide = 3; requestAnimationFrame(avancer); return; }
+      // (deux images de suite nettement plus courtes que la cadence mesurée : la machine va plus
+      //  vite qu'on ne croyait, on corrige. Une seule ne prouve rien : c'est souvent un rattrapage.)
+      courtes = cadence && duree < cadence * .8 ? courtes + 1 : 0;
+      if (courtes === 2) { cadence = duree; courtes = 0; }
     }
-    avant = t;
+    if (cadence) seuil = Math.max(24, cadence * 1.45);
     const enMarche = performance.now() - dernierPas < 250;
     for (let n = enMarche ? 1 : dose; n > 0; n--) {
       let k = -1, u = 1e9;
@@ -178,6 +218,7 @@
      durée de l'affichage en ms] de chaque image peinte, et Oria.chantier.reste() ce qu'il reste. */
   O.chantier = {
     journal, reste: () => file.length + peintes.length,
+    get cadence() { return cadence; },      // la cadence mesurée, en ms (0 = pas eu besoin de la mesurer)
     // de 0 à 1 : la part du décor déjà peinte (js/chargement.js s'en sert)
     avancement: () => prevues ? Math.min(1, journal.length / prevues) : 1,
     camera(salle, avance) { ici = salle; if (avance) dernierPas = performance.now(); },
@@ -250,13 +291,13 @@
     // Sol : rotateX(90°) le couche à plat. Son bord « haut » est le fond de la salle.
     // (un sol peint a besoin de plus de pixels qu'un simple dégradé)
     const lwSol = U ? 900 : 270;
-    surface(room, { w: G.W + 4, h: d + 4, x: 0, y: G.SOL, z: zm, rx: 90 }, lwSol, Math.round(lwSol * d / G.W), (ctx, w, h) => {
+    const sol = surface(room, { w: G.W + 4, h: d + 4, x: 0, y: G.SOL, z: zm, rx: 90 }, lwSol, Math.round(lwSol * d / G.W), (ctx, w, h) => {
       degrade(ctx, w, h, true, [[0, melange(t.c, BLANC, .3)], [1, melange(t.c, BLANC, .46)]]);
       const e = w / G.W, X = x => (x + G.W / 2) * e, Z = z => (z - r.zb) * e;
       if (r.spot) { ctx.globalAlpha = .6; tache(ctx, X(r.spot.x), Z(r.spot.z), 760 * e, 900 * e, '255,255,255'); ctx.globalAlpha = 1; }   // flaque de lumière
       if (U && U.sol) U.sol(ctx, Object.assign({ e, X, Z }, infos));
       if (r.spot) { ctx.globalAlpha = .4; tache(ctx, X(r.spot.x), Z(r.spot.z), r.spot.w * .62 * e, 150 * e, '43,39,98'); ctx.globalAlpha = 1; } // ombre du socle
-    });
+    }, U ? FIN : 1);
 
     // Plafond, avec un rail lumineux au centre (il guide le regard vers la porte)
     surface(room, { w: G.W + 4, h: d + 4, x: 0, y: G.PLAF, z: zm, rx: -90 }, 600, 4, (ctx, w, h) => {
@@ -274,7 +315,7 @@
     [-1, 1].forEach(s => {          // s = -1 : mur gauche, +1 : mur droit
       const dessin = U && (s === infos.c ? U.murStation : U.murFace);
       // (une salle plus profonde a une image plus large : la même finesse partout)
-      const lw = dessin ? Math.round(1560 * d / G.D) : 64, lh = dessin ? 690 : 345;
+      const lw = dessin ? Math.round(1560 * FIN * d / G.D) : 64, lh = dessin ? Math.round(690 * FIN) : 345;
       const mur = surface(room, { w: d + 4, h: G.H + 4, x: s * G.W / 2, y: YM, z: zm, ry: -s * 90 }, lw, lh, peindreCote);
       // sur le mur de droite on retourne le dessin, pour que son début reste du côté de l'entrée
       if (dessin) fresque(mur, imageMotif(dessin(infos), lw, lh), null, s === 1, plinthe);
@@ -287,19 +328,22 @@
     };
     // (le mur du fond d'une salle à porte est peint en trois morceaux, à 0,7 pixel par px du dessin ; sans porte, à 0,5)
     const mFond = U && U.murFond ? U.murFond(infos) : null;
-    const eFond = r.porte ? .7 : .5;
+    const eFond = (r.porte ? .7 : .5) * FIN;
+    const px = n => Math.round(n * FIN);      // une taille d'image, à la finesse de l'écran
     const imgFond = mFond ? imageMotif(mFond, Math.round(mFond.w * eFond), Math.round(mFond.h * eFond)) : null;
     const retourne = infos.c === 1;   // la fresque du fond est dessinée pour une bouteille à gauche
+    let fond = null;      // un morceau du mur du fond : le « bouchon » y lit la couleur de la salle
     if (!r.porte) {
-      const mur = surface(room, { w: G.W + 4, h: G.H + 4, x: 0, y: YM, z: r.zb }, imgFond ? 900 : 8, imgFond ? 575 : 345, peindreFond);
+      const mur = fond = surface(room, { w: G.W + 4, h: G.H + 4, x: 0, y: YM, z: r.zb }, imgFond ? px(900) : 8, imgFond ? px(575) : 345, peindreFond);
       if (imgFond) fresque(mur, imgFond, null, retourne, plinthe);
     } else {
       const pw = (G.W - G.PORTE.w) / 2, lh = G.H - G.PORTE.h, ep = G.PORTE.ep;
       [-1, 1].forEach(s => {
         // pan de mur à gauche / à droite de la porte
         const pan = surface(room, { w: pw + 2, h: G.H + 4, x: s * (G.PORTE.w / 2 + pw / 2), y: YM, z: r.zb },
-          imgFond ? 434 : 8, imgFond ? 805 : 345, peindreFond);
+          imgFond ? px(434) : 8, imgFond ? px(805) : 345, peindreFond);
         if (imgFond) fresque(pan, imgFond, { x: s < 0 ? 0 : G.W - pw, y: 0, w: pw, h: G.H }, retourne, plinthe);
+        fond = pan;
         // épaisseur du mur dans l'ouverture (couleur unie : ça ne coûte rien au navigateur)
         const tab = div('pl', room);
         place(tab, { w: ep, h: G.PORTE.h, x: s * G.PORTE.w / 2, y: G.SOL - G.PORTE.h / 2, z: r.zb - ep / 2, ry: -s * 90 });
@@ -307,7 +351,7 @@
       });
       // pan de mur au-dessus de la porte : le haut du même dégradé
       const linteau = surface(room, { w: G.PORTE.w + 2, h: lh + 2, x: 0, y: G.PLAF + lh / 2, z: r.zb },
-        imgFond ? 392 : 8, Math.round((imgFond ? 805 : 345) * lh / G.H), (ctx, w, h) => {
+        imgFond ? px(392) : 8, Math.round((imgFond ? px(805) : 345) * lh / G.H), (ctx, w, h) => {
           const total = h * G.H / lh;
           const g = ctx.createLinearGradient(0, 0, 0, total);
           g.addColorStop(0, melange(t.c, BLANC, .16)); g.addColorStop(.45, t.c); g.addColorStop(1, melange(t.c, t.ombre, .3));
@@ -327,7 +371,69 @@
       }
     }
     // el = la couche des murs, objets = celle des objets, vues = leurs deux conteneurs (pour masquer la salle)
-    return { el: room, objets, vues: [room.parentNode, objets.parentNode], zf: r.zf, zb: r.zb };
+    return { el: room, objets, vues: [room.parentNode, objets.parentNode], zf: r.zf, zb: r.zb, porte: !!r.porte, theme: t, cote: r.spot ? infos.c : 0, sol, fond };
+  }
+
+  /* ------------------------------------------------------------------------
+     Les « bouchons ». En mode léger, parcours.js n'affiche que la salle où l'on est et les
+     deux suivantes. Au bout de ce qui est affiché, il y a donc une porte qui donnerait sur
+     du vide. On y pose un bouchon : une petite image de la taille de la porte, qui montre
+     en simplifié l'enfilade qu'on verrait par là (le mur de la salle d'après, son sol, sa
+     bouteille sur son socle, sa porte, et ainsi de suite). De loin, ça fait illusion ; et
+     dès qu'on avance d'une salle, la vraie salle prend sa place.
+     Les couleurs sont lues dans les vraies images des salles, une fois le décor peint.
+     ------------------------------------------------------------------------ */
+  // k : de combien la porte du fond d'une salle paraît plus petite que celle par où on regarde ;
+  // ks : pareil pour le socle, qui est moins loin que le mur du fond
+  const BOUCHON = { w: 112, h: 172, k: .7, ks: .8 };
+  // la couleur d'une image autour du point (u, v), chacun de 0 à 1 (une moyenne sur un petit carré)
+  function couleurDe(canvas, u, v) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 1;
+    const ctx = c.getContext('2d'), n = Math.max(2, Math.round(canvas.width / 12));
+    ctx.drawImage(canvas, Math.round(u * canvas.width - n / 2), Math.round(v * canvas.height - n / 2), n, n, 0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return d[3] ? `rgb(${d[0]},${d[1]},${d[2]})` : null;
+  }
+  function peindreBouchons(rooms, vraies) {
+    // ce qu'on retient de chaque salle : la couleur de son mur du fond et celle de son sol
+    const tons = rooms.map(r => {
+      let mur = null, sol = null;
+      // (si le navigateur refuse de relire une image, on garde les couleurs du thème)
+      if (vraies) try { mur = couleurDe(r.fond, .5, .3); sol = couleurDe(r.sol, .5, .2); } catch (e) { /* tant pis */ }
+      return { mur: mur || r.theme.c, sol: sol || melange(r.theme.c, BLANC, .38), porte: r.porte, cote: r.cote, bouteille: r.theme.c };
+    });
+    rooms.forEach((r, i) => {
+      if (!r.bouchon) return;
+      const ctx = r.bouchon.getContext('2d'), k = BOUCHON.k, ks = BOUCHON.ks;
+      let x = 0, y = 0, w = BOUCHON.w, h = BOUCHON.h;
+      ctx.save();
+      for (let j = i + 1; j < rooms.length; j++) {
+        const t = tons[j];
+        // (on ne dessine que dans le cadre de la porte par laquelle on regarde cette salle)
+        ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        // un point de la salle (X, Y en px du décor, par rapport au milieu de la porte à hauteur d'yeux) → un point de l'image
+        const px = X => x + (X / G.PORTE.w + .5) * w, py = Y => y + (Y + G.PORTE.h - G.SOL) / G.PORTE.h * h;
+        const boite = (x0, y0, x1, y1, e) => ctx.fillRect(px(x0 * e), py(y0 * e), px(x1 * e) - px(x0 * e), py(y1 * e) - py(y0 * e));
+        ctx.fillStyle = t.mur; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = t.sol; boite(-G.W / 2, G.SOL, G.W / 2, G.SOL / k, k);          // le sol, du pied du mur du fond jusqu'au seuil
+        if (t.cote) {
+          // la bouteille sur son socle, du côté de la salle où elle se trouve
+          const cx = t.cote * G.ST_X, haut = G.SOL - G.SOCLE.h;
+          ctx.fillStyle = ROSE; boite(cx - G.SOCLE.w / 2, haut, cx + G.SOCLE.w / 2, G.SOL, ks);
+          if (t.porte) { ctx.fillStyle = t.bouteille; boite(cx - G.BT.w / 2, haut - G.BT.h, cx + G.BT.w / 2, haut, ks); }
+        }
+        if (!t.porte) {
+          // la dernière salle : l'affiche claire sur son mur du fond
+          ctx.fillStyle = '#FFF8EC'; boite(-310, -530, 310, 330, k * .9);
+          break;
+        }
+        // la porte du fond : la même forme, plus petite, autour du point de fuite (au milieu, à hauteur d'yeux)
+        const x1 = px(-G.PORTE.w / 2 * k), y1 = py((G.SOL - G.PORTE.h) * k);
+        w *= k; h *= k; x = x1; y = y1;
+      }
+      ctx.restore();
+    });
   }
 
   // Un cadre accroché à un mur latéral (cote : -1 = mur gauche, +1 = mur droit)
@@ -350,8 +456,9 @@
      ------------------------------------------------------------------------ */
   function outils(r, o) {
     const groupe = r.objets, vivants = [];
-    // sur petit écran, des images moins lourdes : un téléphone a moins de mémoire (et l'écran est petit)
-    const leger = ETROIT ? .7 : 1;
+    // sur petit écran, des images moins lourdes : un téléphone a moins de mémoire (et l'écran est petit).
+    // (et partout, la finesse suit l'écran : voir FIN, tout en haut)
+    const leger = Math.max(.5, (ETROIT ? .7 : 1) * FIN);
     const toile = (m, larg, k, classe) => {
       const c = document.createElement('canvas');
       k *= leger;
@@ -379,18 +486,30 @@
       },
 
       /* Suspendu au plafond par une ficelle ; bas = hauteur du bas du motif.
-         La ficelle et l'objet sont dans le même panneau, qui se balance d'un bloc. */
+         C'est UNE seule image : la ficelle est dessinée dedans, au-dessus de l'objet, et l'image
+         entière se balance autour de son point d'accroche (voir .pendu dans le CSS).
+         Pourquoi une seule image : avant, c'était un panneau contenant un bras animé contenant
+         la ficelle et l'image de l'objet. Pour chaque objet suspendu, le navigateur devait alors
+         dessiner ce petit montage à part, 60 fois par seconde, avant de le poser dans la salle :
+         22 objets = 22 dessins intermédiaires par image. Là, il n'a plus qu'à déplacer une image.
+         --pose = sa place dans la salle : l'animation du CSS en a besoin pour tourner AUTOUR. */
       pendre(m, p) {
-        const e = p.larg / m.w, h = m.h * e, long = p.bas - G.PLAF - h;
-        const el = div('pl deco pendu', groupe);
-        place(el, { w: p.larg, h: p.bas - G.PLAF, x: p.x, y: (G.PLAF + p.bas) / 2, z: p.z });
-        const bras = div('pendu__bras', el);
-        bras.style.cssText = `--t:${(5 + rnd() * 4).toFixed(1)}s;--delai:-${(rnd() * 8).toFixed(1)}s`;
-        div('fil', bras).style.height = (long + (m.accroche || 0) * e) + 'px';
-        const c = toile(m, p.larg, p.k || 1.5);
-        c.style.cssText = `top:${long}px;width:${p.larg}px;height:${h}px`;
-        bras.appendChild(c);
-        return el;
+        const e = p.larg / m.w, h = m.h * e, long = p.bas - G.PLAF - h;     // long = la ficelle visible au-dessus de l'objet
+        // le même dessin, descendu de L, avec la ficelle par-dessous (L et f : sa longueur et son épaisseur, en px du dessin).
+        // Elle continue derrière l'objet jusqu'à son nœud (m.accroche).
+        const L = +(long / e).toFixed(1), f = +(2 / e).toFixed(2);
+        const avecFicelle = {
+          w: m.w, h: m.h + L,
+          d: `<rect x="${(m.w - f) / 2}" width="${f}" height="${L + (m.accroche || 0)}" fill="#B9935A" opacity=".75"/>` +
+            `<g transform="translate(0 ${L})">${m.d}</g>`,
+        };
+        const c = toile(avecFicelle, p.larg, p.k || 1.5, 'pl deco pendu');
+        groupe.appendChild(c);
+        place(c, { w: p.larg, h: p.bas - G.PLAF, x: p.x, y: (G.PLAF + p.bas) / 2, z: p.z });
+        c.style.setProperty('--pose', c.style.transform);
+        c.style.setProperty('--t', (5 + rnd() * 4).toFixed(1) + 's');
+        c.style.setProperty('--delai', '-' + (rnd() * 8).toFixed(1) + 's');
+        return c;
       },
 
       // Un dessin à glisser dans du HTML (un tableau, un texte de mur) : renvoie le <canvas>
@@ -451,11 +570,16 @@
     // Les bulles : n = combien, d = diamètres mini/maxi, t = durées de montée mini/maxi (s).
     // Chaque univers peut les régler pour raconter SA boisson (vive, pétillante, fine…).
     const B = o.bulles || { n: 8, d: [10, 32], t: [5, 10] };
+    // Une bulle = UN élément : --pose est sa place dans la salle, et l'animation « monte » du CSS
+    // la fait grimper à partir de là. (Avant : un point fixe + la bulle animée dedans, soit deux
+    // éléments à suivre par bulle ; il y en a près de 70.)
     for (let i = 0; i < B.n; i++) {
       const b = div('fizz', room);
       const cote = rnd() < .5 ? -1 : 1;
       place(b, { w: 0, h: 0, x: o.x + cote * (o.w / 2 + 20 + rnd() * 170), y: hautSocle - rnd() * 240, z: o.z + (rnd() - .35) * 240 });
-      b.innerHTML = `<i class="${rnd() < .4 ? 'plein' : ''}" style="--bulle:${o.bulle};--d:${Math.round(B.d[0] + rnd() * (B.d[1] - B.d[0]))}px;--t:${(B.t[0] + rnd() * (B.t[1] - B.t[0])).toFixed(1)}s;--delai:-${(rnd() * 9).toFixed(1)}s"></i>`;
+      const pose = b.style.transform;
+      if (rnd() < .4) b.classList.add('plein');
+      b.style.cssText = `--pose:${pose};--bulle:${o.bulle};--d:${Math.round(B.d[0] + rnd() * (B.d[1] - B.d[0]))}px;--t:${(B.t[0] + rnd() * (B.t[1] - B.t[0])).toFixed(1)}s;--delai:-${(rnd() * 9).toFixed(1)}s`;
     }
     // la boîte que la caméra doit cadrer à cet arrêt (+ le fond, pour qu'un univers puisse l'habiller)
     return { x: o.x, y: hautSocle - o.h / 2, z: o.z, w: o.w, h: o.h, fond };
@@ -561,6 +685,14 @@
       D.vivants.forEach(fn => vivants.push({ salle: 0, fn }));
     }
 
-    return { rooms, stations, pack, menu, vivants };
+    // --- Les bouchons (voir plus haut) : un par porte, juste derrière l'épaisseur du mur ---
+    rooms.forEach((r, i) => {
+      if (!r.porte || !rooms[i + 1]) return;
+      r.bouchon = surface(r.el, { w: G.PORTE.w + 2, h: G.PORTE.h + 2, x: 0, y: G.SOL - G.PORTE.h / 2, z: r.zb - G.PORTE.ep - 1 }, BOUCHON.w, BOUCHON.h, () => {});
+      r.bouchon.classList.add('bouchon');
+    });
+    peindreBouchons(rooms, false);
+
+    return { rooms, stations, pack, menu, vivants, bouchons: () => peindreBouchons(rooms, true) };
   };
 })();

@@ -419,7 +419,10 @@
   const PARQUET_CHENE = { teinte: 'rgba(190,132,58,.3)', clair: '255,246,222', sombre: '120,74,20', veine: 'rgba(120,74,20,.06)', joint: 'rgba(96,58,14,.24)', arete: 'rgba(255,250,235,.16)' };
   function parquet(ctx, g, e, bois) {
     const B = Object.assign({}, PARQUET_CHENE, bois);
-    const r = alea(g), w = ctx.canvas.width, h = ctx.canvas.height, lame = 150 * e;
+    // (w, h = la taille du dessin : celle de l'image divisée par l'échelle à laquelle on la peint,
+    //  car sur un petit écran l'image du sol est plus petite que le dessin : voir FIN dans galerie.js)
+    const ech = ctx.getTransform(), w = ctx.canvas.width / (ech.a || 1), h = ctx.canvas.height / (ech.d || 1);
+    const r = alea(g), lame = 150 * e;
     ctx.fillStyle = B.teinte; ctx.fillRect(0, 0, w, h);
     ctx.lineWidth = 2.2; ctx.lineCap = 'round';
     for (let x = -entre(r, 0, lame); x < w; x += lame) {

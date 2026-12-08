@@ -284,7 +284,10 @@ a { color: inherit; }
    c'est cet ordre, et non le tri 3D du navigateur, qui décide qu'un mur cache la salle suivante. */
 .vue { position: absolute; left: 0; top: 0; width: 0; height: 0; perspective: 1000px; }
 .room { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
-.pl, .fizz { position: absolute; left: 0; top: 0; }
+.pl { position: absolute; left: 0; top: 0; }
+/* ce qu'on voit au fond d'une enfilade quand la salle d'après n'est pas affichée (voir « salles
+   à afficher » dans parcours.js) : un aplat à ses couleurs, de la taille de la porte */
+.bouchon { display: none; }
 
 /* Enseigne au-dessus de chaque porte : annonce la salle suivante */
 .enseigne { display: flex; align-items: center; justify-content: center; gap: 30px; color: var(--sur-mur); }
@@ -312,11 +315,13 @@ a { color: inherit; }
 /* Décor des univers (js/univers.js) : des images découpées, posées ou suspendues dans la salle */
 .deco { pointer-events: none; }
 .au-sol { transition: opacity .4s ease; }   /* posé par terre : peut s'effacer sur écran étroit (voir plus bas) */
-/* ce qui pend du plafond : une ficelle + l'objet, qui se balancent à peine, chacun à son rythme */
-.pendu__bras { position: absolute; inset: 0; transform-origin: 50% 0; animation: balance var(--t, 7s) ease-in-out var(--delai, 0s) infinite alternate; }
-.pendu__bras canvas { position: absolute; left: 0; }
-.fil { position: absolute; left: 50%; top: 0; width: 2px; margin-left: -1px; background: #B9935A; opacity: .75; }
-@keyframes balance { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
+/* ce qui pend du plafond : une ficelle + l'objet, dans une seule image (voir « pendre » dans
+   galerie.js), qui se balance à peine, chacune à son rythme.
+   Le balancement : l'image tourne autour du milieu de son bord haut (son point d'accroche),
+   PUIS va à sa place dans la salle (--pose). Les deux sont écrits dans la même transformation
+   pour que le navigateur n'ait qu'une image à déplacer. */
+.pendu { transform-origin: 50% 0; animation: balance var(--t, 7s) ease-in-out var(--delai, 0s) infinite alternate; }
+@keyframes balance { from { transform: var(--pose) rotate(-1.3deg); } to { transform: var(--pose) rotate(1.3deg); } }
 /* les halos des guirlandes scintillent doucement, une ampoule sur deux à contretemps */
 .lueur { animation: scintille 2.6s ease-in-out infinite alternate; }
 .lueur--2 { animation-duration: 3.4s; animation-delay: -1.7s; }
@@ -354,17 +359,18 @@ a { color: inherit; }
 .pk-sticker { font: 800 9.6px var(--f-texte); }
 
 /* Bulles qui montent autour des œuvres */
-.fizz i {
+/* (--pose = le point de départ de la bulle dans la salle, posé par galerie.js : elle monte à partir de là) */
+.fizz {
   position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2);
   border-radius: 50%; border: 3px solid var(--bulle, #fff); opacity: 0;
   animation: monte var(--t) linear var(--delai) infinite;
 }
-.fizz i.plein { border: 0; background: var(--bulle, #fff); }
+.fizz.plein { border: 0; background: var(--bulle, #fff); }
 @keyframes monte {
-  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  0% { transform: var(--pose) translateY(0) scale(.6); opacity: 0; }
   12% { opacity: .9; }
   75% { opacity: .75; }
-  100% { transform: translateY(-470px) scale(1.15); opacity: 0; }
+  100% { transform: var(--pose) translateY(-470px) scale(1.15); opacity: 0; }
 }
 
 /* Étiquette de prix posée devant le pack (dessinée 2× plus grand pour rester nette) */
@@ -432,9 +438,23 @@ html:not(.js) .hero__bloc { width: min(560px, 100%); }
 html:not(.js) .hero__logo .logo { width: min(400px, 70vw); }
 html:not(.js) .piste { display: none; }
 
+/* Mode léger : parcours.js pose la classe « leger » sur <html> quand la machine n'arrive pas à
+   suivre (voir « Mode léger » dans parcours.js). On garde tout le décor, mais plus rien ne
+   bouge tout seul : pas de bulles, pas de balancement, pas de scintillement. Pourquoi : tant
+   qu'une seule chose bouge, le navigateur redessine TOUT l'écran 60 fois par seconde, même
+   quand on ne scrolle pas. Sans elles, il ne travaille que pendant qu'on avance. */
+.leger .fizz { display: none; animation: none; }
+.leger .pendu, .leger .lueur { animation: none; }
+/* Mode diaporama (classe « diapo », voir parcours.js) : la machine met un tiers de seconde à
+   calculer une image du décor. Tout ce qui s'anime par-dessus l'oblige à en recalculer une à
+   chaque pas de l'animation : les cartels et l'écran de chargement changent donc d'un coup. */
+.diapo .stop > *, .diapo .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
+.diapo .hint__trait::after { display: none; animation: none; }
+.diapo .chargement.est-fini, .diapo .chargement.est-fondu { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .fizz, .hint__trait::after { display: none; animation: none; }
-  .pendu__bras, .lueur, .chargement__logo { animation: none; }
+  .pendu, .lueur, .chargement__logo { animation: none; }
   .chargement__flot, .chargement__bulles { display: none; }      /* pas de vagues : le logo sur fond crème, puis un fondu */
   .js .stop > *, .js .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
 }

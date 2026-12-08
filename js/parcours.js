@@ -123,7 +123,7 @@
     });
     cles.sort((p, q) => q.z - p.z);
     tangentes();
-    aRedessiner = true;
+    redessiner();
   }
 
   /* ---------- 3. Du scroll à la pose de la caméra ---------- */
@@ -206,34 +206,143 @@
       document.body.dataset.zone = idx === 0 ? 'hall' : idx === geo.rooms.length - 1 ? 'pack' : 'salle';
     }
 
-    // les salles derrière nous ne servent plus : on les masque pour soulager le navigateur.
-    // On le fait 300 px après avoir passé la porte, pas pile dessus : quand on revient en
-    // arrière, la salle est ainsi ré-affichée alors qu'elle est encore dans notre dos, et le
-    // navigateur a le temps de recharger ses images avant qu'on la voie. (300 pour afficher,
-    // 340 pour masquer : sans cet écart, une caméra posée pile sur la limite ferait clignoter la salle.)
-    // Ré-afficher une salle coûte une image lente à Safari (il recharge toutes ses images d'un
-    // coup) : on rallume donc ses couches une par une, les murs puis les objets à l'image suivante.
-    geo.rooms.forEach(r => {
-      const cache = z < r.zb - (r.cache ? 300 : 340);
-      if (cache !== r.cache) {
-        r.cache = cache;
-        if (cache) { r.vues.forEach(v => { v.style.display = 'none'; }); r.aRallumer = 0; }
-        else { r.vues[0].style.display = ''; r.aRallumer = 1; aRedessiner = true; }
-      } else if (r.aRallumer) {
-        r.vues[r.aRallumer].style.display = '';
-        r.aRallumer = r.aRallumer + 1 < r.vues.length ? r.aRallumer + 1 : 0;
-        if (r.aRallumer) aRedessiner = true;
+    /* Quelles salles afficher ?
+       - Devant nous : toutes, en temps normal (par les portes en enfilade, on voit jusqu'au
+         fond de la galerie). En mode léger, seulement la salle où l'on est et les deux
+         suivantes : plus loin, on ne verrait la salle que par trois portes, sur quelques
+         pixels. On la masque, et la dernière porte affichée reçoit un « bouchon » qui montre
+         la suite en simplifié (voir galerie.js). Pourquoi : chaque salle affichée est dessinée
+         en entier à chaque image, même cachée derrière un mur ; six salles, c'est deux fois le
+         travail de trois. (On ne le fait pas en temps normal : le bouchon est moins beau que
+         la vraie salle, et Safari marque un à-coup de 60 à 100 ms chaque fois qu'il rallume
+         une salle.)
+       - Derrière nous : elle ne sert plus. On la masque 300 px après avoir passé la porte, pas
+         pile dessus : quand on revient en arrière, la salle est ainsi ré-affichée alors qu'elle
+         est encore dans notre dos, et le navigateur a le temps de recharger ses images avant
+         qu'on la voie. (300 pour afficher, 340 pour masquer : sans cet écart, une caméra posée
+         pile sur la limite ferait clignoter la salle.)
+       Ré-afficher une salle coûte une image lente à Safari (il recharge toutes ses images d'un
+       coup) : on rallume donc les couches une par une, les murs puis les objets à l'image suivante,
+       et la salle la plus proche d'abord. */
+    const derniere = leger ? idx + 2 : geo.rooms.length;
+    let aRallumer = 1;      // au plus UNE couche rallumée par image, toutes salles confondues
+    geo.rooms.forEach((r, i) => {
+      r.derriere = z < r.zb - (r.derriere ? 300 : 340);
+      const cache = sceneCachee || r.derriere || i > derniere;
+      if (cache) {
+        if (!r.cache) { r.cache = true; r.allumees = 0; r.vues.forEach(v => { v.style.display = 'none'; }); boucher(i, true); }
+      } else if (r.cache || r.allumees < r.vues.length) {
+        r.cache = false;
+        if (aRallumer) {
+          aRallumer--;
+          r.vues[r.allumees++].style.display = '';
+          if (r.allumees === r.vues.length) boucher(i, false);       // la salle est complète : son bouchon s'en va
+        }
+        if (r.allumees < r.vues.length) aRedessiner = true;          // la suite à l'image suivante
       }
     });
   }
+  // le bouchon de la porte qui mène à la salle i (il est dans la salle d'avant)
+  function boucher(i, oui) {
+    const avant = geo.rooms[i - 1];
+    if (avant && avant.bouchon) avant.bouchon.style.display = oui ? 'block' : '';
+  }
+
+  /* ---------- Mode léger, mode diaporama ----------
+     Sur une machine qui n'arrive pas à suivre, on allège, en deux crans.
+
+     MODE LÉGER : plus rien ne bouge tout seul (ni bulles, ni balancement, ni scintillement :
+     voir « .leger » dans le CSS), on n'affiche que la salle où l'on est et les deux suivantes
+     (voir majInterface), et la souris ne fait plus tourner la tête. Le décor des salles, lui,
+     reste entier. On y passe quand les images mettent plus de 40 ms à s'afficher (moins de
+     25 par seconde) pendant 1,5 s en tout.
+
+     MODE DIAPORAMA : la caméra ne marche plus, elle se pose directement devant chaque œuvre,
+     au moment où son cartel arrive. On y passe dans deux cas :
+     1. le navigateur n'a pas d'accélération graphique (carte graphique absente, désactivée ou
+        refusée par le navigateur) : il calcule alors toute la 3D avec le processeur, et il
+        lui faut un tiers de seconde par image, quoi qu'on allège. Une marche à 3 images par
+        seconde est pénible ; une suite de vues fixes qui répondent tout de suite ne l'est pas ;
+     2. même en mode léger, les images mettent encore plus de 125 ms (moins de 8 par seconde)
+        pendant 3 s en tout.
+
+     Un à-coup isolé ne compte pas : chaque image rapide efface trois fois sa durée du compteur.
+     On ne revient pas en arrière pendant la visite : le décor ne doit pas changer d'allure
+     toutes les dix secondes.
+     Pour voir ces modes sur une machine rapide : ajoute ?leger ou ?diapo à l'adresse de la page. */
+  let leger = false, diapo = false, tempsLent = 0, enAttente = true, pretDepuis = 0;
+  // en diaporama dès le départ, le décor reste masqué tant qu'il n'est pas peint : derrière l'écran
+  // de chargement, le navigateur n'a ainsi rien à calculer, et les images se peignent bien plus vite
+  let sceneCachee = false;
+  function passerEnLeger() {
+    if (leger) return;
+    leger = true; tempsLent = 0;
+    document.documentElement.classList.add('leger');
+    sourisX = sourisY = 0;
+    redessiner();
+  }
+  function passerEnDiapo() {
+    if (diapo) return;
+    passerEnLeger();
+    diapo = true;
+    document.documentElement.classList.add('diapo');
+  }
+  function sansAcceleration() {
+    try {
+      // (on demande au navigateur un dessin 3D « seulement s'il est rapide » : il refuse quand il n'a que le processeur)
+      const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+      if (!gl) return true;
+      const rendre = gl.getExtension('WEBGL_lose_context');
+      if (rendre) rendre.loseContext();
+      return false;
+    } catch (e) { return false; }
+  }
+  function surveiller(t, ecoule) {
+    if (enAttente) {
+      // on ne mesure qu'une fois le décor peint et l'écran de chargement parti (avant, les images lentes sont normales)
+      if (O.chantier.avancement() < 1) return;
+      if (sceneCachee) { sceneCachee = false; aRedessiner = true; }      // le décor est peint : on peut le montrer
+      if (!geo.bouchonsPeints) { geo.bouchonsPeints = true; geo.bouchons(); }      // les bouchons prennent les vraies couleurs des salles
+      if (document.getElementById('chargement')) return;
+      enAttente = false; pretDepuis = t;
+    }
+    if (diapo || document.hidden || t - pretDepuis < 2000 || ecoule <= 0 || ecoule > 1) return;
+    // (le même compteur sert aux deux crans : 40 ms pour passer en léger, puis 125 ms pour passer en diaporama)
+    const seuil = leger ? .125 : .04, limite = leger ? 3 : 1.5;
+    tempsLent = ecoule > seuil ? tempsLent + ecoule : Math.max(0, tempsLent - 3 * ecoule);
+    if (tempsLent > limite) { if (leger) passerEnDiapo(); else passerEnLeger(); }
+  }
+  document.addEventListener('visibilitychange', () => { tempsLent = 0; });
+  // En diaporama, quelle vue pour cette position de la page ? Celle du dernier arrêt dont le cartel
+  // a commencé à arriver (le même seuil que dans majInterface) : la vue et son cartel changent ensemble.
+  function vueDiapo(u) {
+    let k = 0;
+    arrets.forEach((a, i) => { if (u >= a.u0 - .26) k = i; });
+    return (arrets[k].u0 + arrets[k].u1) / 2;
+  }
 
   /* ---------- 5. La boucle d'animation ---------- */
-  let uVise = 0, uActuel = 0, uVitesse = 0, premier = true;
+  let uVise = 0, uActuel = 0, uVitesse = 0, uVu = -1, premier = true;
   let sourisX = 0, sourisY = 0, mx = 0, my = 0;
   let aRedessiner = true, dernierT = 0, camera = '';
 
+  /* La boucle ne tourne que quand il y a quelque chose à calculer : tant que la caméra marche,
+     que la tête tourne ou que le décor se charge. Le reste du temps elle dort, et c'est un
+     événement (scroll, souris, fenêtre redimensionnée) qui la réveille.
+     Pourquoi : chaque tour de boucle oblige le navigateur à refaire tout son cycle (styles,
+     calques), même si rien n'a changé. Les bulles et le balancement, eux, sont animés par la
+     carte graphique : sans la boucle, le processeur n'a plus rien à faire quand on regarde
+     une salle sans bouger. */
+  let enVeille = false;
+  function reveiller() {
+    if (!enVeille) return;
+    enVeille = false; dernierT = 0;       // (dernierT à 0 : le temps passé à dormir n'est pas une image lente)
+    requestAnimationFrame(image);
+  }
+  function redessiner() { aRedessiner = true; reveiller(); }
+
   const scrollMax = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const lireScroll = () => { uVise = borne(window.scrollY / scrollMax(), 0, 1) * uTotal; };
+  const lireScroll = () => { uVise = borne(window.scrollY / scrollMax(), 0, 1) * uTotal; reveiller(); };
 
   /* Quand le visiteur a coupé les animations (réglage « réduire les animations » du système,
      souvent choisi pour gagner en performances), le navigateur ne lisse plus la molette : la
@@ -245,6 +354,9 @@
      d'écran : touche Fin, clic dans la barre de défilement), on se pose directement plutôt
      que de traverser plusieurs salles en courant. */
   const DOUCEUR = .15, SAUT = 1.5;
+  // Après le chargement, la boucle reste éveillée quelques secondes même si rien ne bouge : c'est là
+  // que surveiller() juge si la machine suit, avant que le visiteur ait commencé à scroller.
+  const VEILLE = 6000;
   function glisser(dt) {
     if (Math.abs(uVise - uActuel) > SAUT) { uActuel = uVise; uVitesse = 0; return; }
     // solution exacte du ressort : le résultat est le même à 20 ou à 120 images par seconde
@@ -254,18 +366,27 @@
   }
 
   function image(t) {
-    const ecoule = (t - dernierT) / 1000 || 0, dt = Math.min(.05, ecoule);
+    // (dt va jusqu'à 0,25 s : sur une machine lente, qui affiche 5 ou 10 images par seconde, la
+    //  caméra doit rattraper le scroll aussi vite qu'ailleurs. Avec l'ancienne limite de 0,05 s,
+    //  elle prenait du retard à chaque image lente et semblait traîner derrière le geste.)
+    // (au réveil on ne sait pas combien de temps a duré la dernière image : on compte une image normale,
+    //  pour que la caméra parte tout de suite)
+    const ecoule = dernierT ? (t - dernierT) / 1000 : 0, dt = dernierT ? Math.min(.25, ecoule) : 1 / 60;
     dernierT = t;
+    surveiller(t, ecoule);
     const calme = CALME.matches;
     // la caméra « rattrape » le scroll avec un peu d'inertie : c'est ce qui donne la sensation de marche
     const k = 1 - Math.exp(-dt * 6.5);
     const kS = calme ? 1 : 1 - Math.exp(-dt * 4);
-    const du = uVise - uActuel, dmx = sourisX - mx, dmy = sourisY - my;
+    // où la caméra doit aller : là où est la page, ou, en diaporama, devant l'œuvre la plus proche
+    const cible = diapo ? vueDiapo(uVise) : uVise;
+    const du = cible - uActuel, dmx = sourisX - mx, dmy = sourisY - my;
 
-    if (aRedessiner || Math.abs(du) > .0004 || Math.abs(uVitesse) > .002 || Math.abs(dmx) > .001 || Math.abs(dmy) > .001) {
+    if (aRedessiner || uVise !== uVu || Math.abs(du) > .0004 || Math.abs(uVitesse) > .002 || Math.abs(dmx) > .001 || Math.abs(dmy) > .001) {
       aRedessiner = false;      // (remis à true par majInterface s'il reste une couche à rallumer à l'image suivante)
-      if (premier || (Math.abs(du) < .0004 && Math.abs(uVitesse) <= .002)) { uActuel = uVise; uVitesse = 0; }
-      else if (calme) glisser(Math.min(.1, ecoule));      // (jusqu'à 0,1 s : sur une machine lente, la caméra ne prend pas de retard)
+      uVu = uVise;
+      if (premier || diapo || (Math.abs(du) < .0004 && Math.abs(uVitesse) <= .002)) { uActuel = cible; uVitesse = 0; }
+      else if (calme) glisser(dt);
       else { uActuel += du * k; uVitesse = 0; }
       mx += dmx * kS; my += dmy * kS;
 
@@ -276,13 +397,18 @@
       camera =
         `translateZ(${P}px) rotateX(${tangage.toFixed(3)}deg) rotateY(${lacet.toFixed(3)}deg) ` +
         `translate3d(${(-x).toFixed(2)}px,${(-y).toFixed(2)}px,${(-z).toFixed(2)}px)`;
-      majInterface(uActuel, z, Math.abs(du) > .002);     // « avance » = la caméra marche encore (la souris seule ne compte pas)
+      // (les cartels suivent la page ; en diaporama la caméra, elle, est déjà devant l'œuvre)
+      majInterface(diapo ? uVise : uActuel, z, !diapo && Math.abs(du) > .002);     // « avance » = la caméra marche encore (la souris seule ne compte pas)
       // la même transformation pour toutes les couches affichées (murs et objets de chaque salle) :
       // elles bougent donc d'un seul bloc, comme si c'était une seule scène
-      geo.rooms.forEach(r => { if (!r.cache) { r.el.style.transform = camera; r.objets.style.transform = camera; } });
+      geo.rooms.forEach(r => { if (!r.cache && r.camera !== camera) { r.camera = camera; r.el.style.transform = camera; r.objets.style.transform = camera; } });
       // le décor « vivant » (ex. le soleil qui tourne) suit la caméra, seulement dans les salles affichées
       geo.vivants.forEach(v => { if (!geo.rooms[v.salle].cache) v.fn(z); });
       premier = false;
+    } else if (!enAttente && (leger || t - pretDepuis > VEILLE)) {
+      // rien n'a bougé pendant cette image : la boucle s'endort jusqu'au prochain événement
+      enVeille = true;
+      return;
     }
     requestAnimationFrame(image);
   }
@@ -291,9 +417,10 @@
   window.addEventListener('scroll', lireScroll, { passive: true });
   window.addEventListener('resize', () => { mesurer(); lireScroll(); });
   window.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || CALME.matches) return;
+    if (e.pointerType !== 'mouse' || CALME.matches || leger) return;
     sourisX = (e.clientX / vw - .5) * 2;
     sourisY = (e.clientY / vh - .5) * 2;
+    reveiller();
   }, { passive: true });
 
   // Liens internes (#salle-2, #pack…) : on scrolle jusqu'au milieu de l'arrêt correspondant
@@ -301,9 +428,9 @@
     const a = arrets.find(x => x.el.id === id);
     if (!a) return false;
     const u = a.type === 'fin' ? uTotal : (a.u0 + a.u1) / 2;
-    const direct = dUnCoup || CALME.matches;
+    const direct = dUnCoup || CALME.matches || diapo;
     window.scrollTo({ top: u / uTotal * scrollMax(), behavior: direct ? 'auto' : 'smooth' });
-    if (direct) { lireScroll(); premier = true; aRedessiner = true; }     // la caméra s'y pose directement, sans trajet
+    if (direct) { lireScroll(); premier = true; redessiner(); }     // la caméra s'y pose directement, sans trajet
     return true;
   }
   document.addEventListener('click', e => {
@@ -311,6 +438,8 @@
     if (lien && allerA(lien.getAttribute('href').slice(1))) e.preventDefault();
   });
 
+  if (/[?&]leger\b/.test(location.search)) passerEnLeger();
+  if (/[?&]diapo\b/.test(location.search) || sansAcceleration()) { passerEnDiapo(); sceneCachee = true; }
   mesurer();
   /* Où commence la visite ? Toujours à l'entrée, y compris quand on recharge la page : dans
      index.html, « history.scrollRestoration = 'manual' » empêche le navigateur de remettre la
@@ -324,11 +453,12 @@
   requestAnimationFrame(image);
   // Poser la caméra pile sur la position de la page, sans glissade : js/chargement.js
   // l'appelle au moment où l'écran de chargement s'efface.
-  O.recaler = () => { lireScroll(); premier = true; aRedessiner = true; };
+  // (et si le décor était encore masqué, on le montre : l'écran de chargement s'en va)
+  O.recaler = () => { lireScroll(); sceneCachee = false; premier = true; redessiner(); };
   // les polices changent la taille des cartels : on re-mesure quand elles sont là
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(mesurer);
   window.addEventListener('load', mesurer);
 
   // pratique pour bidouiller dans la console du navigateur : Oria.debug.arrets, etc.
-  O.debug = { arrets, geo, zPour, posePour, get cles() { return cles; }, get camera() { return camera; } };
+  O.debug = { arrets, geo, zPour, posePour, get cles() { return cles; }, get camera() { return camera; }, get leger() { return leger; }, get diapo() { return diapo; }, get veille() { return enVeille; } };
 })();
