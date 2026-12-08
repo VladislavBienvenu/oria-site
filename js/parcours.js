@@ -228,24 +228,45 @@
   }
 
   /* ---------- 5. La boucle d'animation ---------- */
-  let uVise = 0, uActuel = 0, premier = true;
+  let uVise = 0, uActuel = 0, uVitesse = 0, premier = true;
   let sourisX = 0, sourisY = 0, mx = 0, my = 0;
   let aRedessiner = true, dernierT = 0, camera = '';
 
   const scrollMax = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   const lireScroll = () => { uVise = borne(window.scrollY / scrollMax(), 0, 1) * uTotal; };
 
+  /* Quand le visiteur a coupé les animations (réglage « réduire les animations » du système,
+     souvent choisi pour gagner en performances), le navigateur ne lisse plus la molette : la
+     page avance d'un coup à chaque cran. Si la caméra était collée au scroll, l'image sauterait
+     8 fois par seconde. On la fait donc glisser vers sa cible avec un « ressort amorti » : elle
+     accélère puis freine en douceur, sans jamais dépasser. Ce n'est pas une animation de
+     décor : c'est la réponse au geste, et elle s'arrête une demi-seconde après lui.
+     DOUCEUR = temps de réponse en secondes ; SAUT = au-delà de cette distance (en hauteurs
+     d'écran : touche Fin, clic dans la barre de défilement), on se pose directement plutôt
+     que de traverser plusieurs salles en courant. */
+  const DOUCEUR = .15, SAUT = 1.5;
+  function glisser(dt) {
+    if (Math.abs(uVise - uActuel) > SAUT) { uActuel = uVise; uVitesse = 0; return; }
+    // solution exacte du ressort : le résultat est le même à 20 ou à 120 images par seconde
+    const w = 2 / DOUCEUR, e = Math.exp(-w * dt), d = uActuel - uVise, elan = (uVitesse + w * d) * dt;
+    uActuel = uVise + (d + elan) * e;
+    uVitesse = (uVitesse - w * elan) * e;
+  }
+
   function image(t) {
-    const dt = Math.min(.05, (t - dernierT) / 1000 || 0);
+    const ecoule = (t - dernierT) / 1000 || 0, dt = Math.min(.05, ecoule);
     dernierT = t;
+    const calme = CALME.matches;
     // la caméra « rattrape » le scroll avec un peu d'inertie : c'est ce qui donne la sensation de marche
-    const k = CALME.matches || premier ? 1 : 1 - Math.exp(-dt * 6.5);
-    const kS = CALME.matches ? 1 : 1 - Math.exp(-dt * 4);
+    const k = 1 - Math.exp(-dt * 6.5);
+    const kS = calme ? 1 : 1 - Math.exp(-dt * 4);
     const du = uVise - uActuel, dmx = sourisX - mx, dmy = sourisY - my;
 
-    if (aRedessiner || Math.abs(du) > .0004 || Math.abs(dmx) > .001 || Math.abs(dmy) > .001) {
+    if (aRedessiner || Math.abs(du) > .0004 || Math.abs(uVitesse) > .002 || Math.abs(dmx) > .001 || Math.abs(dmy) > .001) {
       aRedessiner = false;      // (remis à true par majInterface s'il reste une couche à rallumer à l'image suivante)
-      uActuel = Math.abs(du) < .0004 ? uVise : uActuel + du * k;
+      if (premier || (Math.abs(du) < .0004 && Math.abs(uVitesse) <= .002)) { uActuel = uVise; uVitesse = 0; }
+      else if (calme) glisser(Math.min(.1, ecoule));      // (jusqu'à 0,1 s : sur une machine lente, la caméra ne prend pas de retard)
+      else { uActuel += du * k; uVitesse = 0; }
       mx += dmx * kS; my += dmy * kS;
 
       const z = zPour(uActuel), p = posePour(z);
@@ -280,7 +301,9 @@
     const a = arrets.find(x => x.el.id === id);
     if (!a) return false;
     const u = a.type === 'fin' ? uTotal : (a.u0 + a.u1) / 2;
-    window.scrollTo({ top: u / uTotal * scrollMax(), behavior: dUnCoup || CALME.matches ? 'auto' : 'smooth' });
+    const direct = dUnCoup || CALME.matches;
+    window.scrollTo({ top: u / uTotal * scrollMax(), behavior: direct ? 'auto' : 'smooth' });
+    if (direct) { lireScroll(); premier = true; aRedessiner = true; }     // la caméra s'y pose directement, sans trajet
     return true;
   }
   document.addEventListener('click', e => {
