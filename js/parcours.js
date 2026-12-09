@@ -274,15 +274,20 @@
   // en diaporama dès le départ, le décor reste masqué tant qu'il n'est pas peint : derrière l'écran
   // de chargement, le navigateur n'a ainsi rien à calculer, et les images se peignent bien plus vite
   let sceneCachee = false;
-  function passerEnLeger() {
+  // (pourquoi on a changé de mode, et à quelle seconde : le panneau de diagnostic l'affiche)
+  const raisons = [];
+  const noter = pourquoi => { if (pourquoi) raisons.push(pourquoi + ' (à ' + Math.round(performance.now() / 1000) + ' s)'); };
+  function passerEnLeger(pourquoi) {
     if (leger) return;
+    noter(pourquoi);
     leger = true; tempsLent = 0;
     document.documentElement.classList.add('leger');
     sourisX = sourisY = 0;
     redessiner();
   }
-  function passerEnDiapo() {
+  function passerEnDiapo(pourquoi) {
     if (diapo) return;
+    noter(pourquoi);
     passerEnLeger();
     diapo = true;
     document.documentElement.classList.add('diapo');
@@ -310,7 +315,10 @@
     // (le même compteur sert aux deux crans : 40 ms pour passer en léger, puis 125 ms pour passer en diaporama)
     const seuil = leger ? .125 : .04, limite = leger ? 3 : 1.5;
     tempsLent = ecoule > seuil ? tempsLent + ecoule : Math.max(0, tempsLent - 3 * ecoule);
-    if (tempsLent > limite) { if (leger) passerEnDiapo(); else passerEnLeger(); }
+    if (tempsLent > limite) {
+      if (leger) passerEnDiapo('diaporama : images encore trop lentes en mode léger, plus de 125 ms');
+      else passerEnLeger('léger : images trop lentes, plus de 40 ms');
+    }
   }
   document.addEventListener('visibilitychange', () => { tempsLent = 0; });
   // En diaporama, quelle vue pour cette position de la page ? Celle du dernier arrêt dont le cartel
@@ -438,8 +446,10 @@
     if (lien && allerA(lien.getAttribute('href').slice(1))) e.preventDefault();
   });
 
-  if (/[?&]leger\b/.test(location.search)) passerEnLeger();
-  if (/[?&]diapo\b/.test(location.search) || sansAcceleration()) { passerEnDiapo(); sceneCachee = true; }
+  if (/[?&]leger\b/.test(location.search)) passerEnLeger('léger : demandé dans l\'adresse');
+  if (/[?&]diapo\b/.test(location.search)) passerEnDiapo('diaporama : demandé dans l\'adresse');
+  else if (sansAcceleration()) passerEnDiapo('diaporama : le navigateur n\'a pas d\'accélération graphique');
+  if (diapo) sceneCachee = true;
   mesurer();
   /* Où commence la visite ? Toujours à l'entrée, y compris quand on recharge la page : dans
      index.html, « history.scrollRestoration = 'manual' » empêche le navigateur de remettre la
@@ -460,5 +470,13 @@
   window.addEventListener('load', mesurer);
 
   // pratique pour bidouiller dans la console du navigateur : Oria.debug.arrets, etc.
-  O.debug = { arrets, geo, zPour, posePour, get cles() { return cles; }, get camera() { return camera; }, get leger() { return leger; }, get diapo() { return diapo; }, get veille() { return enVeille; } };
+  O.debug = { arrets, geo, zPour, posePour, get cles() { return cles; }, get camera() { return camera; }, get leger() { return leger; }, get diapo() { return diapo; }, get veille() { return enVeille; }, get raison() { return raisons.join(' ; '); } };
+
+  // ?diag dans l'adresse : on charge le panneau de diagnostic (js/diag.js), qui montre ce que le
+  // navigateur utilise vraiment et mesure la fluidité. Les autres visiteurs ne le téléchargent jamais.
+  if (/[?&]diag\b/.test(location.search)) {
+    const outil = document.createElement('script');
+    outil.src = 'js/diag.js';
+    document.head.appendChild(outil);
+  }
 })();

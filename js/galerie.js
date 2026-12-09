@@ -218,6 +218,7 @@
      durée de l'affichage en ms] de chaque image peinte, et Oria.chantier.reste() ce qu'il reste. */
   O.chantier = {
     journal, reste: () => file.length + peintes.length,
+    finesse: FIN,                           // la finesse du décor choisie pour cet écran (1 = pleine)
     get cadence() { return cadence; },      // la cadence mesurée, en ms (0 = pas eu besoin de la mesurer)
     // de 0 à 1 : la part du décor déjà peinte (js/chargement.js s'en sert)
     avancement: () => prevues ? Math.min(1, journal.length / prevues) : 1,
