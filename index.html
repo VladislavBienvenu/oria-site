@@ -6,6 +6,20 @@
   <title>Oria — 4 bulles, 4 temps, 0 alcool.</title>
   <meta name="description" content="Oria, le Pack Réveillon : quatre bulles sans alcool, une pour chaque temps du repas de fête. Entre dans la galerie et découvre-les une par une.">
   <meta name="theme-color" content="#FDF1E5">
+  <!-- Pour les moteurs de recherche et les aperçus de lien (réseaux sociaux, messageries).
+       Ces adresses doivent être complètes : si le site change d'adresse, il faut les changer ici. -->
+  <link rel="canonical" href="https://vladislavbienvenu.github.io/oria-site/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Oria">
+  <meta property="og:title" content="Oria — 4 bulles, 4 temps, 0 alcool.">
+  <meta property="og:description" content="Le Pack Réveillon : quatre bulles sans alcool, une pour chaque temps du repas de fête.">
+  <meta property="og:url" content="https://vladislavbienvenu.github.io/oria-site/">
+  <meta property="og:image" content="https://vladislavbienvenu.github.io/oria-site/assets/vues/partage.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Le Pack Réveillon Oria : un coffret bleu nuit qui contient quatre bouteilles, sous des fanions de fête.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B2762'/%3E%3Ccircle cx='13' cy='19' r='6' fill='%23F977A7'/%3E%3Ccircle cx='22' cy='10' r='3.5' fill='none' stroke='%23F977A7' stroke-width='2.5'/%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,12 +27,57 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Montserrat:wght@900&family=Montserrat+Alternates:wght@400;600;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
-  <!-- Sans JavaScript, la page reste lisible (tout s'empile). Avec, on passe en mode galerie.
-       Deuxième ligne : on demande au navigateur de ne PAS remettre la page là où on l'avait
-       laissée. Quand on la recharge, la visite repart donc de l'entrée. -->
+  <!-- Quelle vue pour ce visiteur ? On le décide ici, avant le premier affichage.
+       Le site a deux vues, avec exactement les mêmes textes :
+       - la GALERIE : la visite en 3D pilotée par le scroll (classe « galerie » sur <html>) ;
+       - la VUE SIMPLE : une page classique, avec une image fixe par salle (classe « simple »).
+         C'est aussi ce que voient ceux qui n'ont pas JavaScript, et les moteurs de recherche.
+       On choisit la vue simple si le visiteur l'a demandée (bouton « Affichage »), si la
+       galerie s'est révélée trop lente chez lui, ou si son navigateur n'a pas d'accélération
+       graphique : il dessinerait toute la 3D avec le processeur, à une image par seconde,
+       même sur une machine puissante.
+       « calme » = la galerie sans rien qui bouge tout seul : choisie par le visiteur, ou
+       parce que son système demande moins d'animations.
+       ATTENTION, ce script doit rester APRÈS les feuilles de style. Un script écrit dans la
+       page attend que les styles au-dessus de lui soient chargés : c'est ce qui garantit que
+       les scripts de la galerie, lancés ensuite, trouvent les couleurs des salles dans le CSS.
+       (Placé avant, Safari lançait la galerie sans ses couleurs : décor vide.) -->
   <script>
-    document.documentElement.classList.add('js');
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    (function () {
+      var racine = document.documentElement, O = window.Oria = window.Oria || {};
+      var lire = function (boite, cle) { try { return window[boite].getItem(cle); } catch (e) { return null; } };
+      // Le navigateur a-t-il une vraie accélération graphique ? On lui demande un dessin 3D
+      // « seulement s'il est rapide » : il refuse quand il n'a que le processeur pour dessiner.
+      var accel = (function () {
+        try {
+          var gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+          if (!gl) return false;
+          var rendre = gl.getExtension('WEBGL_lose_context');
+          if (rendre) rendre.loseContext();
+          return true;
+        } catch (e) { return false; }
+      })();
+      // ce que le visiteur a choisi avec le bouton « Affichage » : animee, calme ou simple (sinon rien)
+      var choix = lire('localStorage', 'oria-affichage') || lire('sessionStorage', 'oria-affichage');
+      // la galerie n'a pas tenu chez lui : pendant cette visite (mémoire de l'onglet), ou parce
+      // qu'elle était trop lente il y a moins d'une semaine (on ne lui refait pas le coup à chaque visite)
+      var repli = lire('sessionStorage', 'oria-repli'), lent = +lire('localStorage', 'oria-lent') || 0;
+      if (!repli && lent && Date.now() - lent < 7 * 24 * 3600 * 1000) repli = 'trop-lent';
+      var moins = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var vue, raison = '';
+      if (/[?&](simple|diapo)\b/.test(location.search)) { vue = 'simple'; raison = 'adresse'; }
+      else if (repli) { vue = 'simple'; raison = repli; }
+      else if (choix === 'animee' || choix === 'calme' || choix === 'simple') { vue = choix; raison = 'choix'; }
+      else if (!accel) { vue = 'simple'; raison = 'sans-acceleration'; }
+      else if (moins) { vue = 'calme'; raison = 'moins-animations'; }
+      else vue = 'animee';
+      O.affichage = { vue: vue, raison: raison, accel: accel, moins: moins };
+      racine.classList.add(vue === 'simple' ? 'simple' : 'galerie');
+      if (vue === 'calme') racine.classList.add('calme');
+      // dans la galerie, on demande au navigateur de ne PAS remettre la page là où on l'avait
+      // laissée : quand on la recharge, la visite repart de l'entrée
+      if (vue !== 'simple' && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+    })();
   </script>
 </head>
 <body data-zone="hall">
@@ -63,20 +122,50 @@
     <p class="sr-only">Chargement de la galerie…</p>
   </div>
 
-  <!-- ============ En-tête : logo, plan de la galerie, bouton pack ============ -->
+  <!-- Le tout premier lien de la page : au clavier, il permet de sauter la barre du haut -->
+  <a class="evitement" href="#parcours">Aller au contenu</a>
+
+  <!-- ============ En-tête : logo, plan de la galerie, réglage d'affichage, bouton pack ============ -->
   <header class="topbar">
     <a class="topbar__logo" href="#entree" aria-label="Oria — retour à l'entrée">
       <svg viewBox="0 0 378 196"><use href="#logo-oria"/></svg>
     </a>
     <nav class="plan" aria-label="Plan de la galerie">
       <a class="plan__pt t-creme" href="#entree" title="Hall d'entrée"><span class="plan__porte" aria-hidden="true"></span><span class="sr-only">Hall d'entrée</span></a>
-      <a class="plan__pt t-jaune" href="#salle-1" title="Salle I — Entrée">I</a>
-      <a class="plan__pt t-vert" href="#salle-2" title="Salle II — Plat">II</a>
-      <a class="plan__pt t-lilas" href="#salle-3" title="Salle III — Fromage">III</a>
-      <a class="plan__pt t-corail" href="#salle-4" title="Salle IV — Dessert">IV</a>
-      <a class="plan__pt plan__pt--pack t-rose" href="#pack" title="Le Pack Réveillon">Pack</a>
+      <!-- (aria-label : ce que lit un lecteur d'écran à la place du seul chiffre) -->
+      <a class="plan__pt t-jaune" href="#salle-1" title="Salle I — Entrée" aria-label="Salle I — Entrée">I</a>
+      <a class="plan__pt t-vert" href="#salle-2" title="Salle II — Plat" aria-label="Salle II — Plat">II</a>
+      <a class="plan__pt t-lilas" href="#salle-3" title="Salle III — Fromage" aria-label="Salle III — Fromage">III</a>
+      <a class="plan__pt t-corail" href="#salle-4" title="Salle IV — Dessert" aria-label="Salle IV — Dessert">IV</a>
+      <a class="plan__pt plan__pt--pack t-rose" href="#pack" title="Le Pack Réveillon" aria-label="Le Pack Réveillon">Pack</a>
     </nav>
-    <a class="btn btn--bar" href="#pack">Le pack · 5,49&nbsp;€</a>
+    <div class="topbar__droite">
+      <!-- Le réglage d'affichage : chacun choisit sa vue (js/affichage.js). Sans JavaScript, il
+           n'y a que la vue simple : le bouton n'est pas affiché (voir « .reglage » dans le CSS). -->
+      <div class="reglage" id="reglage">
+        <button class="reglage__bouton" id="reglage-bouton" type="button" aria-expanded="false" aria-controls="reglage-panneau">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h9.5M19.5 8h1M3.5 16h1M11 16h9.5"/><circle cx="16.2" cy="8" r="2.7"/><circle cx="7.8" cy="16" r="2.7"/></svg>
+          <span class="reglage__mot">Affichage</span>
+        </button>
+        <div class="reglage__panneau" id="reglage-panneau" role="group" aria-labelledby="reglage-titre" hidden>
+          <p class="reglage__titre" id="reglage-titre">Comment veux-tu visiter&nbsp;?</p>
+          <button class="reglage__choix" type="button" data-vue="animee" aria-pressed="false">
+            <strong>Galerie animée</strong>
+            <span>La visite en 3D&nbsp;: bulles, guirlandes, tout bouge.</span>
+          </button>
+          <button class="reglage__choix" type="button" data-vue="calme" aria-pressed="false">
+            <strong>Galerie calme</strong>
+            <span>La visite en 3D, sans rien qui bouge tout seul.</span>
+          </button>
+          <button class="reglage__choix" type="button" data-vue="simple" aria-pressed="false">
+            <strong>Vue simple</strong>
+            <span>Une image fixe par salle, sans 3D ni mouvement. La plus légère.</span>
+          </button>
+          <p class="reglage__note" id="reglage-note" hidden></p>
+        </div>
+      </div>
+      <a class="btn btn--bar" href="#pack">Le pack · 5,49&nbsp;€</a>
+    </div>
   </header>
 
   <!-- ============ Décor 3D : construit par js/galerie.js ============ -->
@@ -89,15 +178,21 @@
   <!-- ============ Le parcours : un <section> = un arrêt de la visite ============
        Les data-* des salles servent aussi à dessiner l'étiquette de la bouteille :
        un seul endroit à modifier pour changer un texte. Le « | » = saut de ligne.
-       data-univers choisit le décor de la salle (un fichier js/salle-… par salle). -->
-  <main id="parcours">
+       data-univers choisit le décor de la salle (un fichier js/salle-… par salle).
+       Chaque arrêt se termine par sa photo (<picture class="photo">) : c'est l'image de la salle
+       en vue simple. Elle existe en trois cadrages, et le navigateur prend celui qui va à
+       l'écran : très en hauteur (téléphone), un peu en hauteur (tablette debout), en largeur. Dans la galerie elle n'est ni affichée ni téléchargée (loading="lazy" :
+       le navigateur ne charge une image que lorsqu'elle approche de l'écran).
+       Les photos sont prises par outils/photos.mjs : à relancer quand un décor change. -->
+  <main id="parcours" tabindex="-1">
 
     <section class="stop hero t-creme is-active" id="entree">
       <div class="hero__bloc">
         <div class="hero__haut">
           <p class="surtitre">Édition Noël 2026 · Sans alcool</p>
           <h1 class="hero__logo">
-            <svg class="logo" viewBox="0 0 378 196" role="img" aria-label="Oria"><use href="#logo-oria"/></svg>
+            <svg class="logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+            <span class="sr-only">Oria</span>
           </h1>
         </div>
         <div class="hero__bas">
@@ -106,6 +201,11 @@
           <p class="hint"><span class="hint__trait" aria-hidden="true"></span>Défile pour entrer</p>
         </div>
       </div>
+      <picture class="photo">
+        <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/entree-portrait.webp" width="780" height="1688">
+        <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/entree-tablette.webp" width="1152" height="1536">
+        <img src="assets/vues/entree-1280.webp" srcset="assets/vues/entree-1280.webp 1280w, assets/vues/entree-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="Le hall de la galerie Oria : des boules de Noël suspendues, et une porte bordée d'une guirlande lumineuse qui ouvre sur la première salle.">
+      </picture>
     </section>
 
     <section class="stop salle t-jaune" id="salle-1" data-cote="gauche" data-univers="yuzu"
@@ -122,6 +222,11 @@
           <ul class="fiche"><li>Gazeuse vive</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
         </div>
       </article>
+      <picture class="photo">
+        <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/salle-1-portrait.webp" width="780" height="1688">
+        <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/salle-1-tablette.webp" width="1152" height="1536">
+        <img src="assets/vues/salle-1-1280.webp" srcset="assets/vues/salle-1-1280.webp 1280w, assets/vues/salle-1-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="La bouteille Oria I, Entrée, yuzu et gingembre : étiquette jaune, dans une couronne de feuillage et de yuzus, au milieu d'une salle jaune éclairée de guirlandes.">
+      </picture>
     </section>
 
     <section class="stop salle t-vert" id="salle-2" data-cote="droite" data-univers="sapin"
@@ -138,6 +243,11 @@
           <ul class="fiche"><li>Pétillante</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
         </div>
       </article>
+      <picture class="photo">
+        <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/salle-2-portrait.webp" width="780" height="1688">
+        <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/salle-2-tablette.webp" width="1152" height="1536">
+        <img src="assets/vues/salle-2-1280.webp" srcset="assets/vues/salle-2-1280.webp 1280w, assets/vues/salle-2-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="La bouteille Oria II, Plat, bourgeon de sapin et romarin : étiquette verte, sous une arche de branches de sapin et de pommes de pin, à côté d'un petit sapin décoré.">
+      </picture>
     </section>
 
     <section class="stop salle t-lilas" id="salle-3" data-cote="gauche" data-univers="verveine"
@@ -154,6 +264,11 @@
           <ul class="fiche"><li>Pétillante</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
         </div>
       </article>
+      <picture class="photo">
+        <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/salle-3-portrait.webp" width="780" height="1688">
+        <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/salle-3-tablette.webp" width="1152" height="1536">
+        <img src="assets/vues/salle-3-1280.webp" srcset="assets/vues/salle-3-1280.webp 1280w, assets/vues/salle-3-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="La bouteille Oria III, Fromage, La Trêve, verveine et anis étoilé : étiquette lilas, dans une couronne de verveine piquée d'anis étoilé, au milieu d'une salle lilas.">
+      </picture>
     </section>
 
     <section class="stop salle t-corail" id="salle-4" data-cote="droite" data-univers="clementine"
@@ -170,6 +285,11 @@
           <ul class="fiche"><li>Fines bulles</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
         </div>
       </article>
+      <picture class="photo">
+        <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/salle-4-portrait.webp" width="780" height="1688">
+        <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/salle-4-tablette.webp" width="1152" height="1536">
+        <img src="assets/vues/salle-4-1280.webp" srcset="assets/vues/salle-4-1280.webp 1280w, assets/vues/salle-4-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="La bouteille Oria IV, Dessert, clémentine et cannelle : étiquette corail, entre deux guirlandes d'oranges séchées, près d'une pyramide de clémentines.">
+      </picture>
     </section>
 
     <section class="stop pack t-rose" id="pack" data-cote="gauche">
@@ -187,6 +307,11 @@
           <ul class="fiche"><li>Édition Noël 2026</li><li>Sans sucre ajouté</li></ul>
         </div>
       </article>
+      <picture class="photo">
+        <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/pack-portrait.webp" width="780" height="1688">
+        <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/pack-tablette.webp" width="1152" height="1536">
+        <img src="assets/vues/pack-1280.webp" srcset="assets/vues/pack-1280.webp 1280w, assets/vues/pack-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="Le Pack Réveillon Oria : un coffret bleu nuit à poignée qui contient les quatre bouteilles, posé sous des fanions de fête. Sur son étiquette : 5,49 €.">
+      </picture>
     </section>
 
     <section class="stop fin t-rose" id="menu" data-cote="gauche">
@@ -208,6 +333,11 @@
           <p class="mentions">Oria · Édition Noël 2026 · Boisson pétillante sans alcool, sans sucre ajouté.</p>
         </div>
       </article>
+      <picture class="photo">
+        <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/menu-portrait.webp" width="780" height="1688">
+        <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/menu-tablette.webp" width="1152" height="1536">
+        <img src="assets/vues/menu-1280.webp" srcset="assets/vues/menu-1280.webp 1280w, assets/vues/menu-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="L'affiche « Menu des accords », accrochée au mur de la dernière salle.">
+      </picture>
     </section>
 
   </main>
@@ -227,5 +357,6 @@
   <script src="js/galerie.js" defer></script>
   <script src="js/parcours.js" defer></script>
   <script src="js/chargement.js" defer></script>
+  <script src="js/affichage.js" defer></script>
 </body>
 </html>

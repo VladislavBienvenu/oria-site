@@ -21,8 +21,10 @@
   'use strict';
   const O = window.Oria || {}, ecran = document.getElementById('chargement');
   if (!ecran) return;
+  // en vue simple (voir index.html), il n'y a pas de décor à peindre : pas d'écran d'attente
+  if (!O.affichage || O.affichage.vue === 'simple') { ecran.remove(); return; }
   const vagues = Array.from(ecran.querySelectorAll('.chargement__flot'));
-  const CALME = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CALME = O.affichage.vue === 'calme';      // galerie calme : pas de vagues, le logo puis un fondu
 
   const ECART = 300;     // ms : au moins ce délai entre deux vagues, même si tout est prêt tout de suite
   const MONTEE = 1000;   // ms : le temps que met une vague à monter (la même durée que dans le CSS)

@@ -1,5 +1,5 @@
 /* Oria — panneau de diagnostic.
-   Il ne se charge que si l'adresse contient ?diag (voir la fin de js/parcours.js) : les
+   Il ne se charge que si l'adresse contient ?diag (voir la fin de js/affichage.js) : les
    visiteurs normaux ne le téléchargent jamais.
    À quoi il sert : quand le site rame sur une machine, on ne peut pas deviner pourquoi de
    loin. Ce panneau affiche ce que le navigateur utilise vraiment (quelle carte graphique,
@@ -25,7 +25,7 @@
       return nom;
     } catch (e) { return 'inconnue (' + e.message + ')'; }
   }
-  // Le même test que le site (js/parcours.js) : le navigateur a-t-il une vraie accélération graphique ?
+  // Le même test que le site (index.html) : le navigateur a-t-il une vraie accélération graphique ?
   function acceleration() {
     try {
       const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
@@ -139,11 +139,15 @@
     const toiles = [].slice.call(document.querySelectorAll('#world canvas'));
     const mpx = toiles.reduce((a, c) => a + c.width * c.height, 0) / 1e6;
     const journal = ch.journal || [], fin = journal.length ? journal[journal.length - 1][3] : 0;
-    const mode = d.diapo ? 'DIAPORAMA' : d.leger ? 'LÉGER' : 'normal';
+    // la vue du site (voir index.html), et pourquoi elle a été choisie
+    const vue = O.affichage || {};
+    const mode = ({ simple: 'VUE SIMPLE', calme: 'galerie calme', animee: 'galerie animée' }[vue.vue] || '?') + (d.leger ? ' en MODE LÉGER' : '');
+    const pourquoi = [vue.raison, d.raison].filter(Boolean).join(' ; ');
     const l = [];
     l.push('ORIA — diagnostic · ' + new Date().toLocaleString('fr-FR'));
-    if (!accel || logiciel) l.push('>>> Le navigateur n\'utilise PAS la carte graphique : c\'est la cause du lag. <<<');
-    else if (d.leger) l.push('>>> Le site est en mode ' + mode + ' : ' + (d.raison || '?') + ' <<<');
+    if (!accel || logiciel) l.push('>>> Le navigateur n\'utilise PAS la carte graphique : ' +
+      (vue.vue === 'simple' ? 'le site s\'affiche en vue simple, sans 3D.' : 'c\'est la cause du lag.') + ' <<<');
+    else if (d.leger || vue.vue === 'simple') l.push('>>> Le site est en ' + mode + ' : ' + (pourquoi || '?') + ' <<<');
     l.push('Carte graphique vue par le navigateur : ' + carte);
     if (autreCarte) l.push('  (par WebGPU : ' + autreCarte + ')');
     l.push('Accélération graphique : ' + (accel ? 'oui' : 'NON'));
@@ -155,8 +159,9 @@
     l.push('Processeur : ' + (navigator.hardwareConcurrency || '?') + ' fils' + (navigator.deviceMemory ? ' · mémoire annoncée ' + navigator.deviceMemory + ' Go ou plus' : '') +
       (performance.memory ? ' · page ' + Math.round(performance.memory.usedJSHeapSize / 1e6) + ' Mo' : ''));
     l.push('Animations réduites (réglage du système) : ' + (media('(prefers-reduced-motion: reduce)') ? 'OUI' : 'non'));
-    l.push('Mode du site : ' + mode + (d.raison ? ' — ' + d.raison : ''));
-    l.push('Décor : ' + toiles.length + ' images, ' + mpx.toFixed(1) + ' Mpx, finesse ' + (ch.finesse ? +ch.finesse.toFixed(2) : '?') +
+    l.push('Vue du site : ' + mode + (pourquoi ? ' — ' + pourquoi : ''));
+    if (vue.vue === 'simple') l.push('Décor : aucun (la vue simple ne construit pas la 3D : une photo par salle)');
+    else l.push('Décor : ' + toiles.length + ' images, ' + mpx.toFixed(1) + ' Mpx, finesse ' + (ch.finesse ? +ch.finesse.toFixed(2) : '?') +
       ', peint en ' + (fin / 1000).toFixed(1) + ' s' + (ch.cadence ? ' (cadence de chargement ' + ms(ch.cadence) + ')' : '') +
       (ch.reste && ch.reste() ? ' · reste ' + ch.reste() + ' à peindre' : ''));
     l.push('');

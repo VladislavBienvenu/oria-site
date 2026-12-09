@@ -2,7 +2,7 @@
    ORIA — styles
    1. Couleurs & polices      4. Cartels (fiches des salles)
    2. Base                    5. Décor 3D (murs, socles, cadres…)
-   3. En-tête & hall          6. Mobile, sans JS, mouvement réduit
+   3. En-tête & hall          6. Mobile, vue simple, galerie calme
    ========================================================================== */
 
 /* ---------- 1. Couleurs & polices (relevées sur le rendu 3D) ---------- */
@@ -58,15 +58,28 @@ a { color: inherit; }
 }
 .btn:hover, .btn:focus-visible { transform: translateY(-2px); background: var(--rose); color: var(--encre); }
 .btn--ghost { background: transparent; color: var(--encre); }
-:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+/* Le contour de l'élément qu'on atteint au clavier. En encre, pas en rose : sur le crème, le
+   rose ne se détache pas assez (2,3 pour 1 de contraste ; il en faut au moins 3). */
+:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
+main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien d'évitement : pas de cadre autour de toute la page */
+/* Le lien d'évitement : le premier de la page, caché tant qu'on n'y arrive pas au clavier.
+   Il permet de sauter la barre du haut sans passer par tous ses liens. */
+.evitement {
+  position: fixed; top: 10px; left: 10px; z-index: 30;
+  padding: 12px 18px; border-radius: 12px;
+  background: var(--encre); color: var(--creme);
+  font: 800 14px/1 var(--f-texte); text-decoration: none;
+  transform: translateY(-80px);
+}
+.evitement:focus { transform: none; outline-color: var(--papier); outline-offset: -6px; }
 
 /* ---------- L'écran de chargement ----------
-   Il n'existe qu'avec JavaScript (sans lui, rien n'est à charger) et il est affiché dès la
-   première image de la page. Tout ce qui bouge ici ne bouge que par « transform » : c'est
+   Il n'existe que dans la galerie (en vue simple, rien n'est à charger) et il est affiché dès
+   la première image de la page. Tout ce qui bouge ici ne bouge que par « transform » : c'est
    la seule animation que le navigateur sait faire tourner à part, donc sans à-coups, même
    pendant qu'il est occupé à peindre le décor derrière. */
 .chargement { display: none; }
-.js .chargement {
+.galerie .chargement {
   position: fixed; inset: 0; z-index: 20; overflow: hidden;
   display: grid; place-items: center;
   background: var(--creme); color: var(--encre);
@@ -130,7 +143,7 @@ a { color: inherit; }
 
 /* L'ouverture (.est-fini) : il ne reste que la dernière vague, qui couvre tout l'écran.
    Le fond devient transparent, elle s'envole vers le haut et découvre le hall. */
-.js .chargement.est-fini { background: transparent; pointer-events: none; animation: none; }
+.galerie .chargement.est-fini { background: transparent; pointer-events: none; animation: none; }
 .chargement.est-fini .chargement__flot { visibility: hidden; }
 .chargement.est-fini .chargement__flot.t-corail { visibility: visible; opacity: 1; animation: flot-sort .95s cubic-bezier(.6, 0, .3, 1) forwards; }
 @keyframes flot-sort { from { transform: translateY(0); } to { transform: translateY(calc(-100% - 110px)); } }
@@ -139,7 +152,7 @@ a { color: inherit; }
 @keyframes flot-emporte { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 110px)); } }
 /* L'ouverture sans animation (.est-fondu) : un simple fondu. Sert si on a demandé moins de
    mouvement, ou si le chargement a pris trop longtemps et qu'on ouvre avant la fin des vagues. */
-.js .chargement.est-fondu { opacity: 0; visibility: hidden; pointer-events: none; animation: none; transition: opacity .5s ease, visibility 0s .5s; }
+.galerie .chargement.est-fondu { opacity: 0; visibility: hidden; pointer-events: none; animation: none; transition: opacity .5s ease, visibility 0s .5s; }
 
 /* ---------- 3. En-tête & hall ---------- */
 .topbar {
@@ -158,7 +171,7 @@ a { color: inherit; }
 }
 .topbar__logo svg { display: block; width: 56px; height: auto; }
 /* Dans le hall, le grand logo est déjà là : on cache le petit. */
-.js body[data-zone="hall"] .topbar__logo { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+.galerie body[data-zone="hall"] .topbar__logo, .simple body[data-zone="hall"] .topbar__logo { opacity: 0; transform: translateY(-12px); pointer-events: none; }
 
 .plan {
   display: flex; gap: 5px; padding: 5px;
@@ -174,7 +187,59 @@ a { color: inherit; }
 .plan__pt.is-active { background: var(--c); color: var(--sur); }
 .plan__pt.t-creme.is-active { background: var(--encre); color: var(--creme); }
 .plan__porte { width: 11px; height: 15px; border: 2.5px solid currentColor; border-bottom: 0; border-radius: 6px 6px 0 0; }
-.btn--bar { justify-self: end; padding: 11px 18px; font-size: 13px; }
+.btn--bar { padding: 11px 18px; font-size: 13px; white-space: nowrap; }
+.topbar__droite { justify-self: end; display: flex; align-items: center; gap: 8px; }
+
+/* Le réglage « Affichage » : un bouton, et sous lui un panneau avec les trois vues du site.
+   Il n'a de sens qu'avec JavaScript (c'est js/affichage.js qui applique le choix) : sans
+   lui, pas de classe « galerie » ni « simple » sur <html>, et le bouton n'est pas affiché. */
+.reglage { display: none; position: relative; }
+.galerie .reglage, .simple .reglage { display: block; }
+.reglage__bouton {
+  position: relative; display: flex; align-items: center; gap: 7px; height: 43px; padding: 0 14px 0 11px;
+  background: var(--papier); color: var(--encre);
+  border: 2.5px solid var(--encre); border-radius: 99px;
+  font: 800 13px/1 var(--f-texte); letter-spacing: .02em; cursor: pointer;
+}
+/* une pastille rose sur le bouton : on a été mis d'office en vue simple, le panneau dit pourquoi */
+.reglage__bouton.a-note::after {
+  content: ""; position: absolute; top: -4px; right: -2px; width: 14px; height: 14px;
+  background: var(--rose); border: 2.5px solid var(--encre); border-radius: 50%;
+}
+.reglage__bouton svg { width: 20px; height: 20px; fill: var(--papier); stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.reglage__bouton:hover, .reglage__bouton[aria-expanded="true"] { background: var(--encre); color: var(--creme); }
+.reglage__bouton:hover svg, .reglage__bouton[aria-expanded="true"] svg { fill: var(--encre); }
+.reglage__panneau {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 6;
+  width: min(330px, calc(100vw - 24px)); padding: 14px;
+  display: grid; gap: 8px;
+  background: var(--papier); border: 2.5px solid var(--encre); border-radius: 22px;
+  box-shadow: 0 30px 60px -28px rgba(43, 39, 98, .55);
+}
+.reglage__panneau[hidden] { display: none; }
+.reglage__titre { padding: 2px 4px 4px; font: 600 19px/1.15 var(--f-rond); }
+.reglage__choix {
+  display: grid; gap: 4px; width: 100%; padding: 11px 40px 12px 14px; position: relative;
+  background: transparent; color: var(--encre); text-align: left;
+  border: 1.5px solid var(--encre); border-radius: 14px;
+  font: 400 12.5px/1.35 var(--f-texte); cursor: pointer;
+}
+.reglage__choix strong { font: 800 14px/1.1 var(--f-texte); }
+.reglage__choix:hover { background: var(--creme); }
+/* la vue en cours : fond encre ET une coche (pas la couleur seule, pour ceux qui les distinguent mal) */
+.reglage__choix[aria-pressed="true"] { background: var(--encre); color: var(--creme); }
+.reglage__choix[aria-pressed="true"]::after {
+  content: ""; position: absolute; right: 15px; top: 50%; width: 7px; height: 13px; margin-top: -9px;
+  border: solid var(--creme); border-width: 0 3px 3px 0; transform: rotate(42deg);
+}
+.reglage__choix:focus-visible { outline-offset: 2px; }
+.reglage__note { padding: 4px 4px 0; font-size: 12px; line-height: 1.4; }
+/* quand la barre manque de place, le bouton « Affichage » se réduit à son icône
+   (son nom reste dans la page : les lecteurs d'écran le lisent toujours) */
+@media (max-width: 1000px) {
+  .reglage__bouton { width: 43px; padding: 0; justify-content: center; }
+  .reglage__mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 .logo { display: block; height: auto; color: var(--encre); --logo-bulle: var(--rose); }
 .hero__bloc { width: min(540px, 43vw); }
@@ -192,31 +257,32 @@ a { color: inherit; }
 @keyframes descend { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
 
 /* ---------- 4. Les arrêts et leurs cartels ---------- */
-/* En mode galerie, chaque arrêt est un calque fixe par-dessus la scène ;
-   js/parcours.js lui ajoute .is-active quand la caméra arrive devant l'œuvre. */
-.js .stop {
-  position: fixed; inset: 0; z-index: 2;
+/* Un arrêt = un écran : l'œuvre d'un côté, son cartel de l'autre. Cette mise en page est la
+   même dans les deux vues (galerie et vue simple, voir index.html). */
+.stop {
   display: flex; align-items: center;
   padding: calc(var(--bar-h) + 12px) clamp(20px, 6.5vw, 110px) 28px;
-  pointer-events: none; visibility: hidden;
-  transition: visibility 0s .5s;
 }
-.js .stop.is-active { visibility: visible; transition-delay: 0s; }
-.js .stop[data-cote="gauche"] { justify-content: flex-end; }   /* œuvre à gauche → cartel à droite */
-.js .stop[data-cote="droite"] { justify-content: flex-start; }
+.stop[data-cote="gauche"] { justify-content: flex-end; }   /* œuvre à gauche → cartel à droite */
+.stop[data-cote="droite"] { justify-content: flex-start; }
 /* Dans une salle qui a son univers, le cartel se range en bas de l'écran : au-dessus de lui,
    on voit le mur du fond et ce qui pend du plafond, au lieu de les cacher.
    (356px ≈ un cartel + la marge voulue) */
-.js .stop.salle[data-univers] { align-items: flex-end; padding-bottom: clamp(12px, calc(45.6vh - 356px), 22vh); }
+.stop.salle[data-univers] { align-items: flex-end; padding-bottom: clamp(12px, calc(45.6vh - 356px), 22vh); }
 /* fenêtre large mais basse : on allège le cartel (la phrase est déjà sur l'étiquette de la bouteille) */
-@media (min-width: 761px) and (max-height: 700px) { .js .stop.salle[data-univers] .cartel__citation { display: none; } }
+@media (min-width: 761px) and (max-height: 700px) { .stop.salle[data-univers] .cartel__citation { display: none; } }
 
-.js .stop > * {
+/* Dans la galerie, chaque arrêt est un calque fixe par-dessus la scène ; js/parcours.js lui
+   ajoute .is-active quand la caméra arrive devant l'œuvre.
+   Un arrêt qui n'est pas actif est transparent, mais pas « caché » : un lecteur d'écran lit
+   ainsi les cartels de toutes les salles, pas seulement celui qui est à l'écran. */
+.galerie .stop { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.galerie .stop > * {
   opacity: 0; transform: translateY(26px);
   transition: opacity .4s ease, transform .6s cubic-bezier(.2, .8, .2, 1);
 }
-.js .stop.is-active > * { opacity: 1; transform: none; pointer-events: auto; }
-.js .hero > * { transform: translateY(-18px) scale(.98); }
+.galerie .stop.is-active > * { opacity: 1; transform: none; pointer-events: auto; }
+.galerie .hero > * { transform: translateY(-18px) scale(.98); }
 
 .cartel {
   position: relative;
@@ -248,14 +314,14 @@ a { color: inherit; }
 .fiche li { padding: 7px 11px; border: 1.5px solid var(--encre); border-radius: 99px; font: 600 11.5px/1 var(--f-texte); }
 
 /* Les lignes du cartel arrivent l'une après l'autre */
-.js .cartel__corps > * { opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
-.js .stop.is-active .cartel__corps > * { opacity: 1; transform: none; }
-.js .stop.is-active .cartel__corps > :nth-child(1) { transition-delay: .12s; }
-.js .stop.is-active .cartel__corps > :nth-child(2) { transition-delay: .2s; }
-.js .stop.is-active .cartel__corps > :nth-child(3) { transition-delay: .28s; }
-.js .stop.is-active .cartel__corps > :nth-child(4) { transition-delay: .36s; }
-.js .stop.is-active .cartel__corps > :nth-child(n+5) { transition-delay: .44s; }
-.js .stop.is-active .cartel__corps > .pastille-ronde { transform: rotate(-10deg); }
+.galerie .cartel__corps > * { opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+.galerie .stop.is-active .cartel__corps > * { opacity: 1; transform: none; }
+.galerie .stop.is-active .cartel__corps > :nth-child(1) { transition-delay: .12s; }
+.galerie .stop.is-active .cartel__corps > :nth-child(2) { transition-delay: .2s; }
+.galerie .stop.is-active .cartel__corps > :nth-child(3) { transition-delay: .28s; }
+.galerie .stop.is-active .cartel__corps > :nth-child(4) { transition-delay: .36s; }
+.galerie .stop.is-active .cartel__corps > :nth-child(n+5) { transition-delay: .44s; }
+.galerie .stop.is-active .cartel__corps > .pastille-ronde { transform: rotate(-10deg); }
 
 .achat { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 18px; }
 .prix { font: 800 clamp(34px, 3.4vw, 46px)/1 var(--f-texte); letter-spacing: -.01em; margin-right: auto; }
@@ -274,7 +340,7 @@ a { color: inherit; }
 
 /* ---------- 5. Décor 3D ---------- */
 .scene { display: none; }
-.js .scene { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--creme); }
+.galerie .scene { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--creme); }
 /* .lens = l'objectif : un point au centre de l'écran (la perspective, distance œil → écran, est sur chaque .vue).
    --s met tout le décor à l'échelle de la hauteur de fenêtre (calculé dans parcours.js). */
 .lens { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: scale(var(--s, 1)); }
@@ -396,13 +462,15 @@ a { color: inherit; }
 /* Cette condition doit rester identique à celle de js/parcours.js (ETROIT). */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   :root { --bar-h: 58px; }
-  .topbar { grid-template-columns: 1fr auto; }
+  /* logo à gauche, plan au milieu, réglage à droite */
+  .topbar { display: flex; justify-content: space-between; gap: 6px; }
   .btn--bar { display: none; }
+  .reglage__bouton { width: 40px; height: 40px; }
   .plan { gap: 3px; padding: 4px; }
   .plan__pt { min-width: 29px; height: 29px; padding: 0 6px; font-size: 12.5px; }
 
-  .js .stop, .js .stop[data-cote] { align-items: flex-end; justify-content: center; padding: calc(var(--bar-h) + 6px) 12px 14px; }
-  .js .stop.salle[data-univers] { padding-bottom: 14px; }   /* sur téléphone le cartel reste tout en bas, comme les autres */
+  .stop, .stop[data-cote] { align-items: flex-end; justify-content: center; padding: calc(var(--bar-h) + 6px) 12px 14px; }
+  .stop.salle[data-univers] { padding-bottom: 14px; }   /* sur téléphone le cartel reste tout en bas, comme les autres */
   /* le cartel occupe le bas de l'écran : ce qui est posé par terre serait coupé en deux, on l'efface le temps de l'arrêt */
   .room.is-arret .au-sol { opacity: 0; }
   .cartel { width: 100%; max-width: 520px; border-radius: 22px; }
@@ -419,8 +487,11 @@ a { color: inherit; }
   .cartel--fin .btn { padding: 11px 13px; font-size: 12.5px; white-space: nowrap; }
   .cartel--fin .mentions { display: none; }
 
-  .js .hero { align-items: stretch; }
-  .hero__bloc { width: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
+  /* le cartel est en bas : si la photo doit être rognée, on garde le haut (le bouchon de la bouteille, l'enseigne du hall) */
+  .stop[data-cote] { --mire: 50% 14%; }
+  .hero { --mire: 50% 0%; }
+  .hero { align-items: stretch; }
+  .hero__bloc { width: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; align-items: center; text-align: center; }
   .hero__logo { margin: 10px 0 0; }
   .hero__logo .logo { width: min(200px, 50vw); }
   .surtitre { font-size: 10.5px; }
@@ -430,34 +501,58 @@ a { color: inherit; }
   .hint__trait { height: 30px; }
 }
 
-/* Sans JavaScript : une page classique, les arrêts s'empilent */
-html:not(.js) .topbar { position: sticky; }
-html:not(.js) .stop { display: grid; place-items: center; min-height: 70vh; padding: 10vh 6vw; background: var(--c); }
-html:not(.js) .cartel { width: min(520px, 100%); }
-html:not(.js) .hero__bloc { width: min(560px, 100%); }
-html:not(.js) .hero__logo .logo { width: min(400px, 70vw); }
-html:not(.js) .piste { display: none; }
+/* Fenêtre étroite ET basse (un ordinateur zoomé à 200 %, par exemple) : le texte du hall tombe
+   sur la porte et ses guirlandes. On lui donne un fond clair pour qu'il reste lisible. */
+@media (max-width: 760px) and (max-height: 560px) {
+  .hero__bas { padding: 10px 16px 12px; background: rgba(255, 249, 242, .9); border-radius: 18px; }
+}
+
+/* Très petit écran (ou zoom très fort) : il n'y a plus la place pour le logo ET le plan ET le
+   réglage. On retire le logo : le premier lien du plan ramène déjà à l'entrée. */
+@media (max-width: 400px) { .topbar__logo { display: none; } }
+
+/* ---------- La vue simple ----------
+   Une page classique : les arrêts s'empilent, un écran chacun, et la page défile normalement.
+   Derrière chaque cartel, une photo de la salle (prise dans la galerie par outils/photos.mjs)
+   remplace le décor 3D. C'est la vue de ceux qui n'ont pas d'accélération graphique, de ceux
+   qui l'ont choisie avec le bouton « Affichage », et de ceux qui n'ont pas JavaScript
+   (« html:not(.galerie) » couvre les trois cas : voir index.html). */
+.photo { display: none; }      /* dans la galerie, les photos ne sont ni affichées ni téléchargées */
+html:not(.galerie) .stop {
+  position: relative; overflow: hidden;
+  min-height: 100vh; min-height: 100svh;      /* (svh : la hauteur visible sur téléphone, barre d'adresse comprise) */
+  background: var(--c);                        /* la couleur de la salle, le temps que sa photo arrive */
+}
+html:not(.galerie) .stop + .stop { border-top: 2.5px solid var(--encre); }
+html:not(.galerie) .photo { display: block; position: absolute; inset: 0; }
+/* la photo remplit l'écran sans se déformer (cover) ; quand elle doit être rognée, --mire dit
+   quel point garder au cadre : le côté où se trouve l'œuvre, pas celui que couvre le cartel */
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--mire, 50% 50%); }
+.stop[data-cote="gauche"] { --mire: 34% 50%; }
+.stop[data-cote="droite"] { --mire: 66% 50%; }
+.hero { --mire: 30% 50%; }
+html:not(.galerie) .stop > :not(.photo) { position: relative; z-index: 1; }      /* le texte passe au-dessus de la photo */
+/* en vue simple rien ne bouge, pas même le petit trait sous « Défile pour entrer » */
+html:not(.galerie) .hint__trait::after { animation: none; transform: translateY(-45%); }
+html:not(.galerie) .piste { display: none; }
 
 /* Mode léger : parcours.js pose la classe « leger » sur <html> quand la machine n'arrive pas à
-   suivre (voir « Mode léger » dans parcours.js). On garde tout le décor, mais plus rien ne
-   bouge tout seul : pas de bulles, pas de balancement, pas de scintillement. Pourquoi : tant
-   qu'une seule chose bouge, le navigateur redessine TOUT l'écran 60 fois par seconde, même
-   quand on ne scrolle pas. Sans elles, il ne travaille que pendant qu'on avance. */
+   suivre (voir « Quand la machine ne suit pas » dans parcours.js). On garde tout le décor,
+   mais plus rien ne bouge tout seul : pas de bulles, pas de balancement, pas de scintillement.
+   Pourquoi : tant qu'une seule chose bouge, le navigateur redessine TOUT l'écran 60 fois par
+   seconde, même quand on ne scrolle pas. Sans elles, il ne travaille que pendant qu'on avance. */
 .leger .fizz { display: none; animation: none; }
 .leger .pendu, .leger .lueur { animation: none; }
-/* Mode diaporama (classe « diapo », voir parcours.js) : la machine met un tiers de seconde à
-   calculer une image du décor. Tout ce qui s'anime par-dessus l'oblige à en recalculer une à
-   chaque pas de l'animation : les cartels et l'écran de chargement changent donc d'un coup. */
-.diapo .stop > *, .diapo .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
-.diapo .hint__trait::after { display: none; animation: none; }
-.diapo .chargement.est-fini, .diapo .chargement.est-fondu { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .fizz, .hint__trait::after { display: none; animation: none; }
-  .pendu, .lueur, .chargement__logo { animation: none; }
-  .chargement__flot, .chargement__bulles { display: none; }      /* pas de vagues : le logo sur fond crème, puis un fondu */
-  .js .stop > *, .js .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
-}
+/* Galerie calme : la classe « calme » est posée dans index.html quand le visiteur l'a choisie
+   (bouton « Affichage ») ou que son système demande moins d'animations. Plus rien ne bouge
+   tout seul, les cartels apparaissent d'un coup, et l'écran de chargement n'a plus de vagues :
+   le logo sur fond crème, puis un fondu. La caméra, elle, suit toujours le scroll. */
+.calme .fizz, .calme .hint__trait::after { display: none; animation: none; }
+.calme .pendu, .calme .lueur, .calme .chargement__logo { animation: none; }
+.calme .chargement__flot, .calme .chargement__bulles { display: none; }
+.calme .stop > *, .calme .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
+.calme .btn, .calme .plan__pt { transition: none; }
 
 /* Hauteur de la page = longueur du parcours (--u est calculé dans parcours.js) */
 .piste { height: calc((var(--u, 12) + 1) * 100vh); }

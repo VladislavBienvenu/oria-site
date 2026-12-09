@@ -13,6 +13,9 @@
 (function () {
   'use strict';
   const O = window.Oria, G = O.G, P = G.P;
+  // en vue simple (choisie dans index.html), pas de galerie : la page est une page classique,
+  // et c'est js/affichage.js qui s'occupe du peu qu'il y a à faire
+  if (O.affichage.vue === 'simple') return;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
   const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -20,7 +23,9 @@
 
   const world = $('#world'), lens = $('#lens'), piste = $('#piste');
   const ETROIT = matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)');   // même condition que le CSS
-  const CALME = matchMedia('(prefers-reduced-motion: reduce)');
+  // galerie calme : rien ne bouge tout seul (voir index.html). On le relit à chaque fois :
+  // le bouton « Affichage » peut passer de la galerie animée à la calme en cours de visite.
+  const estCalme = () => O.affichage.vue === 'calme';
 
   /* ---------- 1. Lire les contenus dans le HTML et construire le décor ---------- */
   const theme = el => {
@@ -124,6 +129,16 @@
     cles.sort((p, q) => q.z - p.z);
     tangentes();
     redessiner();
+    /* Un cartel plus haut que la place qu'il a (fenêtre minuscule, téléphone couché, zoom très
+       fort) : son texte serait coupé, et dans la galerie on ne peut pas le faire défiler. On
+       passe alors à la vue simple, où la page défile normalement. */
+    // (on ne juge qu'une fois les polices arrivées : elles changent la hauteur des textes)
+    if (document.fonts && document.fonts.status !== 'loaded') return;
+    const place = vh - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'));
+    // (deux façons de ne pas tenir : le bloc est plus haut que la place, ou, pour le texte du
+    //  hall qui prend toujours toute la hauteur, son contenu dépasse de lui : scrollHeight)
+    const tropHaut = a => { const bloc = a.el.firstElementChild; return bloc.offsetHeight > place || bloc.scrollHeight > bloc.clientHeight + 2; };
+    if (arrets.some(tropHaut)) replier('petit-ecran');
   }
 
   /* ---------- 3. Du scroll à la pose de la caméra ---------- */
@@ -202,7 +217,11 @@
     if (O.chantier) O.chantier.camera(idx, avance);
     if (idx !== salleActive) {
       salleActive = idx;
-      liensPlan.forEach((l, i) => l.classList.toggle('is-active', i === idx));
+      liensPlan.forEach((l, i) => {
+        l.classList.toggle('is-active', i === idx);
+        // (aria-current : le lecteur d'écran annonce « page actuelle » sur ce lien)
+        if (i === idx) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current');
+      });
       document.body.dataset.zone = idx === 0 ? 'hall' : idx === geo.rooms.length - 1 ? 'pack' : 'salle';
     }
 
@@ -228,7 +247,7 @@
     let aRallumer = 1;      // au plus UNE couche rallumée par image, toutes salles confondues
     geo.rooms.forEach((r, i) => {
       r.derriere = z < r.zb - (r.derriere ? 300 : 340);
-      const cache = sceneCachee || r.derriere || i > derniere;
+      const cache = r.derriere || i > derniere;
       if (cache) {
         if (!r.cache) { r.cache = true; r.allumees = 0; r.vues.forEach(v => { v.style.display = 'none'; }); boucher(i, true); }
       } else if (r.cache || r.allumees < r.vues.length) {
@@ -248,8 +267,8 @@
     if (avant && avant.bouchon) avant.bouchon.style.display = oui ? 'block' : '';
   }
 
-  /* ---------- Mode léger, mode diaporama ----------
-     Sur une machine qui n'arrive pas à suivre, on allège, en deux crans.
+  /* ---------- Quand la machine ne suit pas : mode léger, puis vue simple ----------
+     On allège en deux crans.
 
      MODE LÉGER : plus rien ne bouge tout seul (ni bulles, ni balancement, ni scintillement :
      voir « .leger » dans le CSS), on n'affiche que la salle où l'on est et les deux suivantes
@@ -257,23 +276,17 @@
      reste entier. On y passe quand les images mettent plus de 40 ms à s'afficher (moins de
      25 par seconde) pendant 1,5 s en tout.
 
-     MODE DIAPORAMA : la caméra ne marche plus, elle se pose directement devant chaque œuvre,
-     au moment où son cartel arrive. On y passe dans deux cas :
-     1. le navigateur n'a pas d'accélération graphique (carte graphique absente, désactivée ou
-        refusée par le navigateur) : il calcule alors toute la 3D avec le processeur, et il
-        lui faut un tiers de seconde par image, quoi qu'on allège. Une marche à 3 images par
-        seconde est pénible ; une suite de vues fixes qui répondent tout de suite ne l'est pas ;
-     2. même en mode léger, les images mettent encore plus de 125 ms (moins de 8 par seconde)
-        pendant 3 s en tout.
+     VUE SIMPLE : si, même en mode léger, les images mettent encore plus de 125 ms (moins de
+     8 par seconde) pendant 3 s en tout, la galerie n'est pas visitable sur cette machine. On
+     passe alors à la vue simple, une page classique avec une image fixe par salle, pour le
+     reste de la visite (voir « replier »). Un navigateur sans accélération graphique n'arrive
+     même pas jusqu'ici : index.html lui donne la vue simple dès le départ.
 
      Un à-coup isolé ne compte pas : chaque image rapide efface trois fois sa durée du compteur.
      On ne revient pas en arrière pendant la visite : le décor ne doit pas changer d'allure
      toutes les dix secondes.
-     Pour voir ces modes sur une machine rapide : ajoute ?leger ou ?diapo à l'adresse de la page. */
-  let leger = false, diapo = false, tempsLent = 0, enAttente = true, pretDepuis = 0;
-  // en diaporama dès le départ, le décor reste masqué tant qu'il n'est pas peint : derrière l'écran
-  // de chargement, le navigateur n'a ainsi rien à calculer, et les images se peignent bien plus vite
-  let sceneCachee = false;
+     Pour voir ces modes sur une machine rapide : ajoute ?leger ou ?simple à l'adresse de la page. */
+  let leger = false, tempsLent = 0, enAttente = true, pretDepuis = 0;
   // (pourquoi on a changé de mode, et à quelle seconde : le panneau de diagnostic l'affiche)
   const raisons = [];
   const noter = pourquoi => { if (pourquoi) raisons.push(pourquoi + ' (à ' + Math.round(performance.now() / 1000) + ' s)'); };
@@ -285,49 +298,55 @@
     sourisX = sourisY = 0;
     redessiner();
   }
-  function passerEnDiapo(pourquoi) {
-    if (diapo) return;
-    noter(pourquoi);
-    passerEnLeger();
-    diapo = true;
-    document.documentElement.classList.add('diapo');
-  }
-  function sansAcceleration() {
+  /* Passer à la vue simple. Les deux vues n'ont pas la même mise en page (ici des calques
+     fixes pilotés par le scroll, là-bas une page qui défile) : le plus sûr est de recharger
+     la page. On note avant ce qu'index.html lira au rechargement :
+     - pourquoi on se replie, dans la mémoire de l'onglet (elle s'efface quand on le ferme) ;
+     - si c'est parce que la machine ne suit pas : la date, dans la mémoire du navigateur.
+       Pendant une semaine, il aura la vue simple dès l'arrivée, au lieu de revivre à chaque
+       visite dix secondes de galerie saccadée. Et s'il avait choisi la galerie lui-même, on
+       oublie ce choix : elle a eu sa chance (il peut la redemander avec le bouton « Affichage ») ;
+     - devant quel arrêt on était, pour rouvrir la page au même endroit. */
+  let replie = false;
+  function replier(pourquoi) {
+    if (replie) return;
+    let ici = arrets[0];
+    arrets.forEach(a => { if (uVise >= a.u0 - .26) ici = a; });
     try {
-      // (on demande au navigateur un dessin 3D « seulement s'il est rapide » : il refuse quand il n'a que le processeur)
-      const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
-      if (!gl) return true;
-      const rendre = gl.getExtension('WEBGL_lose_context');
-      if (rendre) rendre.loseContext();
-      return false;
-    } catch (e) { return false; }
+      sessionStorage.setItem('oria-repli', pourquoi);
+      sessionStorage.setItem('oria-reprise', ici.el.id);
+    } catch (e) { return; }      // (pas de mémoire d'onglet : recharger ne changerait rien, on reste ici)
+    if (pourquoi === 'trop-lent') {
+      try {
+        localStorage.setItem('oria-lent', Date.now());
+        if (localStorage.getItem('oria-affichage') !== 'simple') localStorage.removeItem('oria-affichage');
+        sessionStorage.removeItem('oria-affichage');
+      } catch (e) { /* mémoire du navigateur fermée : le repli vaudra pour cet onglet seulement */ }
+    }
+    replie = true;
+    location.reload();
   }
   function surveiller(t, ecoule) {
     if (enAttente) {
       // on ne mesure qu'une fois le décor peint et l'écran de chargement parti (avant, les images lentes sont normales)
       if (O.chantier.avancement() < 1) return;
-      if (sceneCachee) { sceneCachee = false; aRedessiner = true; }      // le décor est peint : on peut le montrer
       if (!geo.bouchonsPeints) { geo.bouchonsPeints = true; geo.bouchons(); }      // les bouchons prennent les vraies couleurs des salles
       if (document.getElementById('chargement')) return;
       enAttente = false; pretDepuis = t;
     }
-    if (diapo || document.hidden || t - pretDepuis < 2000 || ecoule <= 0 || ecoule > 1) return;
-    // (le même compteur sert aux deux crans : 40 ms pour passer en léger, puis 125 ms pour passer en diaporama)
+    if (replie || document.hidden || t - pretDepuis < 2000 || ecoule <= 0) return;
+    // (le même compteur sert aux deux crans : 40 ms pour passer en léger, puis 125 ms pour passer à la vue simple)
     const seuil = leger ? .125 : .04, limite = leger ? 3 : 1.5;
-    tempsLent = ecoule > seuil ? tempsLent + ecoule : Math.max(0, tempsLent - 3 * ecoule);
+    // (une image compte pour une seconde au plus : une seule très longue pause, un ordinateur
+    //  qui sort de veille par exemple, ne suffit pas à changer de mode ; il en faut plusieurs)
+    tempsLent = ecoule > seuil ? tempsLent + Math.min(ecoule, 1) : Math.max(0, tempsLent - 3 * ecoule);
     if (tempsLent > limite) {
-      if (leger) passerEnDiapo('diaporama : images encore trop lentes en mode léger, plus de 125 ms');
+      if (leger) replier('trop-lent');
       else passerEnLeger('léger : images trop lentes, plus de 40 ms');
     }
   }
-  document.addEventListener('visibilitychange', () => { tempsLent = 0; });
-  // En diaporama, quelle vue pour cette position de la page ? Celle du dernier arrêt dont le cartel
-  // a commencé à arriver (le même seuil que dans majInterface) : la vue et son cartel changent ensemble.
-  function vueDiapo(u) {
-    let k = 0;
-    arrets.forEach((a, i) => { if (u >= a.u0 - .26) k = i; });
-    return (arrets[k].u0 + arrets[k].u1) / 2;
-  }
+  // quand on revient sur l'onglet, on repart de zéro : le temps passé ailleurs n'est pas une image lente
+  document.addEventListener('visibilitychange', () => { tempsLent = 0; dernierT = 0; });
 
   /* ---------- 5. La boucle d'animation ---------- */
   let uVise = 0, uActuel = 0, uVitesse = 0, uVu = -1, premier = true;
@@ -382,18 +401,16 @@
     const ecoule = dernierT ? (t - dernierT) / 1000 : 0, dt = dernierT ? Math.min(.25, ecoule) : 1 / 60;
     dernierT = t;
     surveiller(t, ecoule);
-    const calme = CALME.matches;
+    const calme = estCalme();
     // la caméra « rattrape » le scroll avec un peu d'inertie : c'est ce qui donne la sensation de marche
     const k = 1 - Math.exp(-dt * 6.5);
     const kS = calme ? 1 : 1 - Math.exp(-dt * 4);
-    // où la caméra doit aller : là où est la page, ou, en diaporama, devant l'œuvre la plus proche
-    const cible = diapo ? vueDiapo(uVise) : uVise;
-    const du = cible - uActuel, dmx = sourisX - mx, dmy = sourisY - my;
+    const du = uVise - uActuel, dmx = sourisX - mx, dmy = sourisY - my;
 
     if (aRedessiner || uVise !== uVu || Math.abs(du) > .0004 || Math.abs(uVitesse) > .002 || Math.abs(dmx) > .001 || Math.abs(dmy) > .001) {
       aRedessiner = false;      // (remis à true par majInterface s'il reste une couche à rallumer à l'image suivante)
       uVu = uVise;
-      if (premier || diapo || (Math.abs(du) < .0004 && Math.abs(uVitesse) <= .002)) { uActuel = cible; uVitesse = 0; }
+      if (premier || (Math.abs(du) < .0004 && Math.abs(uVitesse) <= .002)) { uActuel = uVise; uVitesse = 0; }
       else if (calme) glisser(dt);
       else { uActuel += du * k; uVitesse = 0; }
       mx += dmx * kS; my += dmy * kS;
@@ -405,8 +422,7 @@
       camera =
         `translateZ(${P}px) rotateX(${tangage.toFixed(3)}deg) rotateY(${lacet.toFixed(3)}deg) ` +
         `translate3d(${(-x).toFixed(2)}px,${(-y).toFixed(2)}px,${(-z).toFixed(2)}px)`;
-      // (les cartels suivent la page ; en diaporama la caméra, elle, est déjà devant l'œuvre)
-      majInterface(diapo ? uVise : uActuel, z, !diapo && Math.abs(du) > .002);     // « avance » = la caméra marche encore (la souris seule ne compte pas)
+      majInterface(uActuel, z, Math.abs(du) > .002);     // « avance » = la caméra marche encore (la souris seule ne compte pas)
       // la même transformation pour toutes les couches affichées (murs et objets de chaque salle) :
       // elles bougent donc d'un seul bloc, comme si c'était une seule scène
       geo.rooms.forEach(r => { if (!r.cache && r.camera !== camera) { r.camera = camera; r.el.style.transform = camera; r.objets.style.transform = camera; } });
@@ -425,7 +441,7 @@
   window.addEventListener('scroll', lireScroll, { passive: true });
   window.addEventListener('resize', () => { mesurer(); lireScroll(); });
   window.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || CALME.matches || leger) return;
+    if (e.pointerType !== 'mouse' || estCalme() || leger) return;
     sourisX = (e.clientX / vw - .5) * 2;
     sourisY = (e.clientY / vh - .5) * 2;
     reveiller();
@@ -436,7 +452,7 @@
     const a = arrets.find(x => x.el.id === id);
     if (!a) return false;
     const u = a.type === 'fin' ? uTotal : (a.u0 + a.u1) / 2;
-    const direct = dUnCoup || CALME.matches || diapo;
+    const direct = dUnCoup || estCalme();
     window.scrollTo({ top: u / uTotal * scrollMax(), behavior: direct ? 'auto' : 'smooth' });
     if (direct) { lireScroll(); premier = true; redessiner(); }     // la caméra s'y pose directement, sans trajet
     return true;
@@ -445,38 +461,38 @@
     const lien = e.target.closest('a[href^="#"]');
     if (lien && allerA(lien.getAttribute('href').slice(1))) e.preventDefault();
   });
+  /* Au clavier : les cartels de toutes les salles sont dans la page, même ceux qu'on ne voit
+     pas (un lecteur d'écran peut ainsi tout lire). Si la touche Tab arrive sur un lien d'un
+     cartel qui n'est pas à l'écran, la caméra y va : on voit toujours ce qui a le focus. */
+  document.addEventListener('focusin', e => {
+    const arret = e.target.closest && e.target.closest('.stop');
+    if (arret && !arret.classList.contains('is-active')) allerA(arret.id, true);
+  });
 
   if (/[?&]leger\b/.test(location.search)) passerEnLeger('léger : demandé dans l\'adresse');
-  if (/[?&]diapo\b/.test(location.search)) passerEnDiapo('diaporama : demandé dans l\'adresse');
-  else if (sansAcceleration()) passerEnDiapo('diaporama : le navigateur n\'a pas d\'accélération graphique');
-  if (diapo) sceneCachee = true;
   mesurer();
   /* Où commence la visite ? Toujours à l'entrée, y compris quand on recharge la page : dans
      index.html, « history.scrollRestoration = 'manual' » empêche le navigateur de remettre la
      page là où on l'avait laissée. Seule exception : un lien direct vers une salle
-     (ex. index.html#salle-3), la première fois qu'on l'ouvre ; si on recharge, retour à l'entrée. */
+     (ex. index.html#salle-3), la première fois qu'on l'ouvre ; si on recharge, retour à l'entrée.
+     Autre exception : on vient de changer de vue avec le bouton « Affichage » (js/affichage.js a
+     noté devant quel arrêt on était) : on rouvre la galerie au même endroit. */
   const navigation = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   const recharge = !!navigation && navigation.type === 'reload';
+  let reprise = '';
+  try { reprise = sessionStorage.getItem('oria-reprise') || ''; sessionStorage.removeItem('oria-reprise'); } catch (e) { /* pas de mémoire d'onglet */ }
   window.scrollTo(0, 0);
-  if (location.hash && !recharge) allerA(location.hash.slice(1), true);
+  if (reprise) allerA(reprise, true);
+  else if (location.hash && !recharge) allerA(location.hash.slice(1), true);
   lireScroll();
   requestAnimationFrame(image);
   // Poser la caméra pile sur la position de la page, sans glissade : js/chargement.js
   // l'appelle au moment où l'écran de chargement s'efface.
-  // (et si le décor était encore masqué, on le montre : l'écran de chargement s'en va)
-  O.recaler = () => { lireScroll(); sceneCachee = false; premier = true; redessiner(); };
+  O.recaler = () => { lireScroll(); premier = true; redessiner(); };
   // les polices changent la taille des cartels : on re-mesure quand elles sont là
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(mesurer);
   window.addEventListener('load', mesurer);
 
   // pratique pour bidouiller dans la console du navigateur : Oria.debug.arrets, etc.
-  O.debug = { arrets, geo, zPour, posePour, get cles() { return cles; }, get camera() { return camera; }, get leger() { return leger; }, get diapo() { return diapo; }, get veille() { return enVeille; }, get raison() { return raisons.join(' ; '); } };
-
-  // ?diag dans l'adresse : on charge le panneau de diagnostic (js/diag.js), qui montre ce que le
-  // navigateur utilise vraiment et mesure la fluidité. Les autres visiteurs ne le téléchargent jamais.
-  if (/[?&]diag\b/.test(location.search)) {
-    const outil = document.createElement('script');
-    outil.src = 'js/diag.js';
-    document.head.appendChild(outil);
-  }
+  O.debug = { arrets, geo, zPour, posePour, get cles() { return cles; }, get camera() { return camera; }, get leger() { return leger; }, get veille() { return enVeille; }, get raison() { return raisons.join(' ; '); } };
 })();
