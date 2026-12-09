@@ -653,10 +653,15 @@
       D.vivants.forEach(fn => vivants.push({ salle: rooms.length - 1, fn }));
     }
 
-    const tag = div('pl prix-tag', rp.objets);
-    place(tag, { w: 250, h: 126, x: xp - 215, y: G.SOL - 66, z: zp + 150, k: 2 });
-    tag.style.transform += ' rotate(-3deg)';
-    tag.innerHTML = '<div class="prix-tag__bande">PACK 4 × 75 CL</div><div class="prix-tag__corps"><span>Pack Réveillon</span><b>5,49 €</b></div>';
+    // Le carton posé devant le pack (pas de prix : le site n'en affiche nulle part).
+    // Sur un écran étroit (téléphone, tablette tenue debout), il serait coupé par le bord de
+    // l'écran et par l'étiquette : on ne le pose pas.
+    if (!ETROIT) {
+      const carton = div('pl carton-pack', rp.objets);
+      place(carton, { w: 250, h: 126, x: xp - 215, y: G.SOL - 66, z: zp + 150, k: 2 });
+      carton.style.transform += ' rotate(-3deg)';
+      carton.innerHTML = '<div class="carton-pack__bande">ÉDITION NOËL 2026</div><div class="carton-pack__corps"><span>Pack Réveillon</span><b>4 × 75 cl</b></div>';
+    }
 
     // Affiche « Menu des accords » sur le dernier mur
     const menu = { w: 620, h: 860, x: 0, y: -100, z: zb + 4 };

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Où trouver Oria — les points de vente autour de Caen</title>
+  <meta name="description" content="Le Pack Réveillon Oria est en rayon dans onze hypers et supermarchés de Caen et de son agglomération jusqu'au 31 décembre 2026 : adresses, horaires et carte.">
+  <meta name="theme-color" content="#FDF1E5">
+  <!-- Adresses complètes : si le site change d'adresse, il faut les changer ici (comme dans index.html). -->
+  <link rel="canonical" href="https://vladislavbienvenu.github.io/oria-site/ou-trouver.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Oria">
+  <meta property="og:title" content="Où trouver Oria — les points de vente autour de Caen">
+  <meta property="og:description" content="Le Pack Réveillon est en rayon dans onze hypers et supermarchés de Caen et de son agglomération, jusqu'au 31 décembre 2026.">
+  <meta property="og:url" content="https://vladislavbienvenu.github.io/oria-site/ou-trouver.html">
+  <meta property="og:image" content="https://vladislavbienvenu.github.io/oria-site/assets/vues/partage.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Le Pack Réveillon Oria : un coffret bleu nuit qui contient quatre bouteilles, sous des fanions de fête.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B2762'/%3E%3Ccircle cx='13' cy='19' r='6' fill='%23F977A7'/%3E%3Ccircle cx='22' cy='10' r='3.5' fill='none' stroke='%23F977A7' stroke-width='2.5'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Montserrat:wght@900&family=Montserrat+Alternates:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <!-- style.css donne les couleurs, les polices, la barre du haut et les boutons ;
+       ou-trouver.css ne contient que ce qui est propre à cette page. -->
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Leaflet : la bibliothèque qui affiche la carte (pour l'essai, chargée depuis son adresse
+       officielle ; « integrity » vérifie que le fichier reçu est bien le bon). -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/ou-trouver.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="js/ou-trouver.js" defer></script>
+</head>
+<body class="pv">
+
+  <!-- Le logo : même dessin que dans index.html (à changer aux deux endroits). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="logo-oria" viewBox="0 0 378 196">
+      <g fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round">
+        <circle cx="54" cy="142" r="39"/>
+        <path d="M145 181 V118 M145 140 C145 115 161 103 186 103"/>
+        <path d="M237 103 V181"/>
+        <circle cx="324" cy="142" r="39"/>
+        <path d="M363 103 V181"/>
+      </g>
+      <g style="fill:var(--logo-bulle, currentColor);stroke:var(--logo-bulle, currentColor)">
+        <circle cx="231" cy="58" r="15" stroke="none"/>
+        <circle cx="258" cy="29" r="10" fill="none" stroke-width="7"/>
+        <circle cx="243" cy="7" r="5.5" stroke="none"/>
+      </g>
+    </symbol>
+    <!-- le code-barres de décor des étiquettes (même dessin que dans index.html) -->
+    <symbol id="code-barres" viewBox="0 0 112 38"><path d="M0 0h2v38H0zM4 0h1v38H4zM7 0h3v38H7zM12 0h1v38h-1zM15 0h2v38h-2zM19 0h4v38h-4zM25 0h1v38h-1zM28 0h2v38h-2zM32 0h1v38h-1zM35 0h3v38h-3zM40 0h2v38h-2zM44 0h1v38h-1zM47 0h4v38h-4zM53 0h1v38h-1zM56 0h2v38h-2zM60 0h3v38h-3zM65 0h1v38h-1zM68 0h2v38h-2zM72 0h1v38h-1zM75 0h4v38h-4zM81 0h2v38h-2zM85 0h1v38h-1zM88 0h3v38h-3zM93 0h1v38h-1zM96 0h2v38h-2zM100 0h4v38h-4zM106 0h1v38h-1zM109 0h3v38h-3z"/></symbol>
+  </svg>
+
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="topbar">
+    <!-- Les liens de retour nomment le fichier (index.html) et pas le dossier (./) : ouverte depuis
+         le disque, sans serveur, la page ouvrirait sinon le dossier au lieu de la galerie. -->
+    <a class="topbar__logo" href="index.html" aria-label="Oria — retour à la galerie">
+      <svg viewBox="0 0 378 196"><use href="#logo-oria"/></svg>
+    </a>
+    <div class="topbar__droite">
+      <a class="btn btn--bar" href="index.html"><span aria-hidden="true">←&nbsp;</span>La galerie</a>
+    </div>
+  </header>
+
+  <main id="contenu" class="pv__page" tabindex="-1">
+
+    <!-- ============ Le titre : où, pourquoi ici, jusqu'à quand ============ -->
+    <header class="pv__tete">
+      <p class="surtitre">Édition Noël 2026 · Points de vente</p>
+      <h1 class="pv__titre">Où trouver Oria</h1>
+      <p class="pv__chapo">Oria est né à Caen. Pour sa première édition, le Pack Réveillon est en rayon dans onze hypers et supermarchés de l'agglomération, jusqu'au 31&nbsp;décembre 2026.</p>
+    </header>
+
+    <div class="pv__corps" id="corps">
+
+      <!-- ============ La carte ============
+           Une vraie carte (fond OpenStreetMap, affichée par la bibliothèque Leaflet), teintée
+           aux couleurs d'Oria. Elle est construite par js/ou-trouver.js à partir de la liste
+           ci-dessous : tant que le script n'a pas démarré, ce bloc reste caché et la liste
+           suffit. -->
+      <div class="pv__carte" id="bloc-carte" hidden>
+        <div class="carte" id="carte" role="region" aria-label="Carte des onze magasins autour de Caen"></div>
+        <p class="carte__aide" id="carte-aide"></p>
+      </div>
+
+      <!-- ============ La liste : le vrai contenu de la page ============ -->
+      <section class="pv__liste" aria-labelledby="titre-adresses">
+        <h2 class="pv__h2" id="titre-adresses">Onze hypers et supermarchés</h2>
+        <p class="pv__accroche">Les quatre bulles se vendent ensemble : tu trouves le pack complet dans chacun.</p>
+
+        <!-- Les filtres sont cachés tant que le script n'a pas démarré : sans lui, ils ne feraient rien. -->
+        <div class="filtres" id="filtres" role="group" aria-label="Filtrer les magasins" hidden>
+          <button class="filtre" type="button" data-filtre="" aria-pressed="true">Tous</button>
+          <button class="filtre" type="button" data-filtre="maintenant" aria-pressed="false">Ouverts maintenant</button>
+          <button class="filtre" type="button" data-filtre="dimanche" aria-pressed="false">Ouverts le dimanche</button>
+        </div>
+        <p class="pv__compte" id="compte" role="status">11 magasins</p>
+
+        <!-- Un magasin par ligne. data-lat / data-lon : sa position sur la carte.
+             data-horaires : ses horaires pour le script (1 = lundi … 7 = dimanche) ;
+             les mêmes horaires sont écrits en clair juste en dessous pour les lecteurs. -->
+        <ol class="magasins">
+          <li class="magasin" id="pv-1" data-nom="Monoprix" data-lat="49.18103" data-lon="-0.3613" data-horaires="1-6 08:30-20:20; 7 09:00-12:50">
+            <span class="magasin__num" aria-hidden="true">1</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Monoprix</h3>
+              <p class="magasin__adresse">Supermarché · 45-49 boulevard Maréchal Leclerc, Caen</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 20&nbsp;h&nbsp;20</dd></div>
+                <div><dt>Dimanche</dt><dd>9&nbsp;h – 12&nbsp;h&nbsp;50</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.18103,-0.3613" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Monoprix (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Monoprix</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-2" data-nom="E.Leclerc, Caen" data-lat="49.18652" data-lon="-0.38031" data-horaires="1-6 09:00-20:00">
+            <span class="magasin__num" aria-hidden="true">2</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">E.Leclerc <span class="magasin__ou">Caen</span></h3>
+              <p class="magasin__adresse">Hypermarché · 24 rue Lanfranc, Caen</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>9&nbsp;h – 20&nbsp;h</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.18652,-0.38031" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers E.Leclerc, Caen (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : E.Leclerc, Caen</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-3" data-nom="Super U" data-lat="49.18269" data-lon="-0.40122" data-horaires="1-6 08:30-20:00; 7 09:00-12:45">
+            <span class="magasin__num" aria-hidden="true">3</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Super U</h3>
+              <p class="magasin__adresse">Supermarché · 7 rue Robert Kaskoreff, Caen</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 20&nbsp;h</dd></div>
+                <div><dt>Dimanche</dt><dd>9&nbsp;h – 12&nbsp;h&nbsp;45</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.18269,-0.40122" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Super U (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Super U</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-4" data-nom="Intermarché" data-lat="49.16929" data-lon="-0.34537" data-horaires="1-6 08:30-20:00; 7 09:00-12:30">
+            <span class="magasin__num" aria-hidden="true">4</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Intermarché</h3>
+              <p class="magasin__adresse">Supermarché · 69 avenue Capitaine Georges Guynemer, Caen</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 20&nbsp;h</dd></div>
+                <div><dt>Dimanche</dt><dd>9&nbsp;h – 12&nbsp;h&nbsp;30</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.16929,-0.34537" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Intermarché (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Intermarché</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-5" data-nom="Carrefour, Côte de Nacre" data-lat="49.20852" data-lon="-0.36451" data-horaires="1-6 08:30-21:00; 7 08:30-12:30">
+            <span class="magasin__num" aria-hidden="true">5</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Carrefour <span class="magasin__ou">Côte de Nacre</span></h3>
+              <p class="magasin__adresse">Hypermarché · 1 boulevard Maréchal Juin, Caen</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 21&nbsp;h</dd></div>
+                <div><dt>Dimanche</dt><dd>8&nbsp;h&nbsp;30 – 12&nbsp;h&nbsp;30</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.20852,-0.36451" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Carrefour, Côte de Nacre (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Carrefour, Côte de Nacre</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-6" data-nom="Auchan" data-lat="49.15693" data-lon="-0.36785" data-horaires="1-6 08:30-20:00; 7 09:00-12:30,13:00-20:00">
+            <span class="magasin__num" aria-hidden="true">6</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Auchan</h3>
+              <p class="magasin__adresse">Supermarché · 51 bis route d'Harcourt, Fleury-sur-Orne</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 20&nbsp;h</dd></div>
+                <div><dt>Dimanche</dt><dd>9&nbsp;h – 12&nbsp;h&nbsp;30, 13&nbsp;h – 20&nbsp;h</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.15693,-0.36785" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Auchan (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Auchan</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-7" data-nom="Hyper U, Hérouville" data-lat="49.20674" data-lon="-0.32846" data-horaires="1-6 08:30-21:00; 7 09:00-12:30">
+            <span class="magasin__num" aria-hidden="true">7</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Hyper U <span class="magasin__ou">Hérouville</span></h3>
+              <p class="magasin__adresse">Hypermarché · Boulevard du Val, Hérouville-Saint-Clair</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 21&nbsp;h</dd></div>
+                <div><dt>Dimanche</dt><dd>9&nbsp;h – 12&nbsp;h&nbsp;30</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.20674,-0.32846" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Hyper U, Hérouville (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Hyper U, Hérouville</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-8" data-nom="E.Leclerc, Ifs" data-lat="49.14161" data-lon="-0.33942" data-horaires="1-6 08:30-20:00">
+            <span class="magasin__num" aria-hidden="true">8</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">E.Leclerc <span class="magasin__ou">Ifs</span></h3>
+              <p class="magasin__adresse">Hypermarché · 190 rue de Rocquancourt, Ifs</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 20&nbsp;h</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.14161,-0.33942" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers E.Leclerc, Ifs (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : E.Leclerc, Ifs</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-9" data-nom="Carrefour, Mondeville 2" data-lat="49.16596" data-lon="-0.29173" data-horaires="1-6 08:30-21:00">
+            <span class="magasin__num" aria-hidden="true">9</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Carrefour <span class="magasin__ou">Mondeville 2</span></h3>
+              <p class="magasin__adresse">Hypermarché · Centre commercial Mondeville 2, Mondeville</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 21&nbsp;h</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.16596,-0.29173" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Carrefour, Mondeville 2 (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Carrefour, Mondeville 2</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-10" data-nom="Carrefour, Rots" data-lat="49.19918" data-lon="-0.4611" data-horaires="1-3 08:30-20:30; 4-6 08:30-21:00; 7 09:00-12:30">
+            <span class="magasin__num magasin__num--deux" aria-hidden="true">10</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Carrefour <span class="magasin__ou">Rots</span></h3>
+              <p class="magasin__adresse">Hypermarché · La Croix Vautier, Rots</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – mercredi</dt><dd>8&nbsp;h&nbsp;30 – 20&nbsp;h&nbsp;30</dd></div>
+                <div><dt>Jeudi – samedi</dt><dd>8&nbsp;h&nbsp;30 – 21&nbsp;h</dd></div>
+                <div><dt>Dimanche</dt><dd>9&nbsp;h – 12&nbsp;h&nbsp;30</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.19918,-0.4611" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Carrefour, Rots (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Carrefour, Rots</span></button>
+              </p>
+            </div>
+          </li>
+          <li class="magasin" id="pv-11" data-nom="Hyper U, Blainville" data-lat="49.23409" data-lon="-0.29172" data-horaires="1-6 08:45-20:00; 7 09:00-12:30">
+            <span class="magasin__num magasin__num--deux" aria-hidden="true">11</span>
+            <div class="magasin__corps">
+              <h3 class="magasin__nom">Hyper U <span class="magasin__ou">Blainville</span></h3>
+              <p class="magasin__adresse">Hypermarché · 2 rond-point Royal Norfolk, Blainville-sur-Orne</p>
+              <p class="magasin__etat" hidden></p>
+              <dl class="horaires">
+                <div><dt>Lundi – samedi</dt><dd>8&nbsp;h&nbsp;45 – 20&nbsp;h</dd></div>
+                <div><dt>Dimanche</dt><dd>9&nbsp;h – 12&nbsp;h&nbsp;30</dd></div>
+              </dl>
+              <p class="magasin__liens">
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination=49.23409,-0.29172" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> vers Hyper U, Blainville (nouvel onglet)</span><span class="magasin__fleche" aria-hidden="true">↗</span></a>
+                <button class="magasin__voir" type="button" hidden>Voir sur la carte<span class="sr-only"> : Hyper U, Blainville</span></button>
+              </p>
+            </div>
+          </li>
+        </ol>
+        <p class="pv__source">Horaires habituels, relevés sur OpenStreetMap. Le 24 et le 31&nbsp;décembre, beaucoup de magasins ferment plus tôt : vérifie avant de te déplacer.</p>
+      </section>
+    </div>
+
+    <!-- ============ Pour ceux qui sont loin ============ -->
+    <section class="pv__loin" aria-labelledby="titre-loin">
+      <div>
+        <h2 class="pv__h2" id="titre-loin">Pas près de Caen ?</h2>
+        <p>Envoie la visite à quelqu'un qui y passe avant le réveillon : il te ramènera un pack.</p>
+        <p class="pv__dit" id="partage-dit" role="status"></p>
+      </div>
+      <div class="pv__loin-boutons">
+        <!-- Le bouton de partage n'apparaît que si le script tourne ; le lien, lui, marche toujours. -->
+        <button class="btn" id="partager" type="button" hidden>Envoyer la visite</button>
+        <a class="btn btn--ghost" href="index.html">Revoir la galerie</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Le pied de page reprend celui des étiquettes de la galerie : code-barres, mentions, contenance. -->
+  <footer class="pv__pied">
+    <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+    <div class="pv__mentions">
+      <p>Oria · Mis en bulles à Caen · Édition Noël 2026 · Boisson pétillante sans alcool, sans sucre ajouté.</p>
+      <p>Projet d'étude : Oria est une marque fictive, elle n'est pas en vente dans ces magasins.</p>
+    </div>
+    <p class="etiquette__volume">Pack de&nbsp;4 <small>0&nbsp;% vol.</small></p>
+  </footer>
+</body>
+</html>

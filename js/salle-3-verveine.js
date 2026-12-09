@@ -170,7 +170,7 @@
       fils: [[850, -692, 110, 'sechoir'], [1180, -700, 130, 'sechoir']],
       parTerre: [['verveine', -720, 1100, 240, 80], ['cruche', 750, 1900, 190, 3]],
       tableau: [1100, 1],
-      pendus: [[-700, 2150, -300, 'bouquet', 132, [760, 1700, -60]], [-470, 2300, -190, 'anis', 100]],
+      pendus: [[-700, 2150, -300, 'bouquet', 132, [760, 1700, -60]], [-470, 2300, -400, 'anis', 100]],
     },
     // « Pétillante », mais c'est La Trêve : les bulles montent lentement
     bulles: { n: 9, d: [8, 24], t: [5.5, 9] },

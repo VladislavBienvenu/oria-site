@@ -1,6 +1,6 @@
 /* ==========================================================================
    ORIA — styles
-   1. Couleurs & polices      4. Cartels (fiches des salles)
+   1. Couleurs & polices      4. Cartels (les contre-étiquettes)
    2. Base                    5. Décor 3D (murs, socles, cadres…)
    3. En-tête & hall          6. Mobile, vue simple, galerie calme
    ========================================================================== */
@@ -265,12 +265,12 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
 }
 .stop[data-cote="gauche"] { justify-content: flex-end; }   /* œuvre à gauche → cartel à droite */
 .stop[data-cote="droite"] { justify-content: flex-start; }
-/* Dans une salle qui a son univers, le cartel se range en bas de l'écran : au-dessus de lui,
-   on voit le mur du fond et ce qui pend du plafond, au lieu de les cacher.
-   (356px ≈ un cartel + la marge voulue) */
-.stop.salle[data-univers] { align-items: flex-end; padding-bottom: clamp(12px, calc(45.6vh - 356px), 22vh); }
-/* fenêtre large mais basse : on allège le cartel (la phrase est déjà sur l'étiquette de la bouteille) */
-@media (min-width: 761px) and (max-height: 700px) { .stop.salle[data-univers] .cartel__citation { display: none; } }
+/* Dans une salle qui a son univers (et devant le pack), l'étiquette se range vers le bas de
+   l'écran : au-dessus d'elle, on voit le mur du fond et ce qui pend du plafond, au lieu de les
+   cacher. (36vh - 270px : son haut ne monte jamais au-dessus du tiers de l'écran, c'est la
+   place qu'on laisse aux suspensions. Si tu changes sa hauteur, revois aussi les deux
+   « max-height » plus bas : ils l'allègent quand la fenêtre est basse.) */
+.stop.salle[data-univers], .stop.pack { align-items: flex-end; padding-bottom: clamp(12px, calc(36vh - 270px), 20vh); }
 
 /* Dans la galerie, chaque arrêt est un calque fixe par-dessus la scène ; js/parcours.js lui
    ajoute .is-active quand la caméra arrive devant l'œuvre.
@@ -284,34 +284,66 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
 .galerie .stop.is-active > * { opacity: 1; transform: none; pointer-events: auto; }
 .galerie .hero > * { transform: translateY(-18px) scale(.98); }
 
+/* Le « cartel » = le texte d'un arrêt. Il a la forme d'une CONTRE-ÉTIQUETTE : l'étiquette de dos
+   d'une bouteille, avec sa bande de couleur, ses filets, ses pictos, ses petites lignes et son
+   code-barres. Pourquoi : c'est un objet qui n'existe que pour une boisson, là où une carte à
+   coins ronds et à pastilles se voit sur n'importe quel site. */
 .cartel {
+  --penche: -1.2deg;                       /* posée un peu de travers, comme collée à la main */
   position: relative;
-  width: min(400px, 35vw);
-  background: var(--papier);
-  border: 2.5px solid var(--encre); border-radius: 26px;
-  box-shadow: 0 30px 60px -28px rgba(43, 39, 98, .55);
-  overflow: hidden;
+  width: min(336px, 31vw);
+  border-radius: 20px;
+  /* un reflet en travers du papier : il suit l'arrondi de la bouteille */
+  background:
+    linear-gradient(90deg, rgba(43, 39, 98, .08), rgba(43, 39, 98, 0) 16%, rgba(255, 255, 255, .55) 46%, rgba(43, 39, 98, 0) 80%, rgba(43, 39, 98, .1)),
+    var(--papier);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 34px 50px -30px rgba(43, 39, 98, .6);
+  transform: rotate(var(--penche));
 }
-.cartel__bande {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 18px;
-  background: var(--c); color: var(--sur);
-  border-bottom: 2.5px solid var(--encre);
-  font: 800 11.5px/1 var(--f-texte); letter-spacing: .18em; text-transform: uppercase;
+.stop[data-cote="droite"] .cartel { --penche: 1.2deg; }
+/* (dans la galerie, l'étiquette arrive en glissant : on garde son penché pendant et après) */
+.galerie .stop > .cartel { transform: translateY(26px) rotate(var(--penche)); }
+.galerie .stop.is-active > .cartel { transform: rotate(var(--penche)); }
+/* la bande de couleur de la salle, en haut */
+.cartel::before { content: ""; display: block; height: 12px; border-radius: 20px 20px 0 0; background: var(--c); }
+.cartel__corps { padding: 20px 26px 22px; }
+
+/* en tête : le logo, et à quel temps du repas on en est */
+.etiquette__tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1.5px solid var(--encre); }
+.etiquette__logo { flex: none; width: 72px; height: auto; color: var(--encre); --logo-bulle: var(--rose); }
+.etiquette__num { font: 600 11.5px/1 var(--f-texte); text-align: right; }
+.etiquette__num b { margin-right: 1px; font: 900 22px/.8 var(--f-titre); }
+.etiquette__titre { margin: 16px 0 5px; font: 900 clamp(25px, 2.1vw, 30px)/1.02 var(--f-titre); letter-spacing: -.02em; }
+.etiquette__nature { font: 600 10.5px/1.3 var(--f-texte); letter-spacing: .08em; text-transform: uppercase; }
+.etiquette__texte { margin: 12px 0 14px; font-size: 13.5px; line-height: 1.5; }
+/* l'accord : la phrase de la bouteille, entre deux filets */
+.etiquette__accord {
+  display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center;
+  padding: 10px 0; border-top: 1.5px solid var(--encre); border-bottom: 1.5px solid var(--encre);
+  font: 600 16.5px/1.22 var(--f-rond);
 }
-.cartel--pack .cartel__bande { padding: 14px 20px; }
-.pastille {
-  display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px;
-  background: var(--papier); color: var(--encre);
-  border: 2px solid var(--encre); border-radius: 8px;
-  font: 900 13px/1 var(--f-titre); letter-spacing: 0;
+/* un picto = un dessin au trait (les tracés sont dans index.html, tout en haut) */
+.picto { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.etiquette__pictos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0 12px; padding: 0; list-style: none; text-align: center; font: 600 10.5px/1.25 var(--f-texte); }
+.etiquette__pictos .picto { margin: 0 auto 5px; }
+.etiquette__mentions { font-size: 10.5px; line-height: 1.45; }
+/* en pied : le code-barres (un décor, il ne code rien) et la contenance */
+.etiquette__pied { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.etiquette__barres { width: 112px; font: 600 8px/1 var(--f-texte); letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; }
+.etiquette__barres svg { display: block; width: 112px; height: 36px; margin-bottom: 4px; fill: currentColor; }
+.etiquette__volume { text-align: right; font: 900 21px/1 var(--f-titre); letter-spacing: -.02em; white-space: nowrap; }
+.etiquette__volume small { display: block; margin-top: 5px; font: 800 12px/1 var(--f-texte); letter-spacing: 0; }
+
+/* Fenêtre large mais basse : l'étiquette s'allège par étapes au lieu de rapetisser son texte.
+   D'abord les petites lignes ; puis le code-barres s'en va et les pictos se rangent sur une ligne. */
+@media (min-width: 761px) and (max-height: 859px) { .etiquette__mentions { display: none; } }
+@media (min-width: 761px) and (max-height: 739px) {
+  .etiquette__pied { display: none; }
+  .etiquette__pictos { display: block; margin: 12px 0 0; text-align: left; font-size: 11.5px; line-height: 1.4; }
+  .etiquette__pictos li { display: inline; }
+  .etiquette__pictos li + li::before { content: " · "; }
+  .etiquette__pictos .picto, .etiquette__plus { display: none; }
 }
-.cartel__corps { padding: 22px 24px 24px; }
-.cartel__titre { font: 900 clamp(26px, 2.5vw, 36px)/1.04 var(--f-titre); letter-spacing: -.015em; margin-bottom: 12px; }
-.cartel__citation { font: 600 clamp(17px, 1.5vw, 21px)/1.25 var(--f-rond); margin-bottom: 12px; }
-.cartel__texte { font-size: 14.5px; margin-bottom: 18px; opacity: .88; }
-.fiche { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
-.fiche li { padding: 7px 11px; border: 1.5px solid var(--encre); border-radius: 99px; font: 600 11.5px/1 var(--f-texte); }
 
 /* Les lignes du cartel arrivent l'une après l'autre */
 .galerie .cartel__corps > * { opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
@@ -321,16 +353,22 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
 .galerie .stop.is-active .cartel__corps > :nth-child(3) { transition-delay: .28s; }
 .galerie .stop.is-active .cartel__corps > :nth-child(4) { transition-delay: .36s; }
 .galerie .stop.is-active .cartel__corps > :nth-child(n+5) { transition-delay: .44s; }
-.galerie .stop.is-active .cartel__corps > .pastille-ronde { transform: rotate(-10deg); }
+.galerie .stop.is-active .cartel__corps > .macaron { transform: rotate(-10deg); }
 
-.achat { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 18px; }
-.prix { font: 800 clamp(34px, 3.4vw, 46px)/1 var(--f-texte); letter-spacing: -.01em; margin-right: auto; }
-.mentions { font-size: 11.5px; opacity: .7; }
-.cartel--fin { overflow: visible; }
-.cartel--fin .cartel__corps { padding-top: 30px; }
-.cartel--fin .cartel__titre { font-size: clamp(23px, 2.1vw, 30px); padding-right: 92px; }
-.pastille-ronde {
-  position: absolute; top: -40px; right: -22px;
+/* Le pack et la fin de la visite : la même étiquette, avec les boutons du site.
+   (« Je le veux » et « Où le trouver » mènent à la page des magasins, ou-trouver.html) */
+.etiquette--pack { width: min(352px, 33vw); }
+.etiquette__appel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-top: 1.5px solid var(--encre); border-bottom: 1.5px solid var(--encre); }
+.etiquette__appel p { flex: 1 1 130px; font-size: 11.5px; line-height: 1.35; }
+.etiquette--fin { width: min(372px, 34vw); }
+.etiquette--fin .cartel__corps { padding-top: 24px; }
+/* (la marge de droite de la première ligne : la place du macaron) */
+.etiquette--fin .etiquette__titre { margin-top: 0; font-size: clamp(21px, 1.7vw, 24px); line-height: 1.1; }
+.etiquette--fin .etiquette__titre::before { content: ""; float: right; width: 62px; height: 1.1em; }
+.etiquette--fin .etiquette__appel { margin-bottom: 12px; }
+/* le macaron : un autocollant rond, collé à cheval sur le coin de l'étiquette */
+.macaron {
+  position: absolute; top: -70px; right: -46px;
   display: grid; place-items: center; width: 128px; height: 128px; border-radius: 50%;
   background: var(--rose-clair); color: #B92E69;
   border: 2.5px solid var(--encre);
@@ -439,12 +477,13 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
   100% { transform: var(--pose) translateY(-470px) scale(1.15); opacity: 0; }
 }
 
-/* Étiquette de prix posée devant le pack (dessinée 2× plus grand pour rester nette) */
-.prix-tag { display: flex; flex-direction: column; background: #fff; border: 5px solid #2B2762; color: #2B2762; box-shadow: 0 22px 26px -14px rgba(43, 39, 98, .5); }
-.prix-tag__bande { padding: 12px 24px; background: #EB6DAC; border-bottom: 5px solid #2B2762; font: 800 20px/1 var(--f-texte); letter-spacing: .24em; }
-.prix-tag__corps { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; }
-.prix-tag__corps span { font: 600 21px/1 var(--f-texte); letter-spacing: .12em; }
-.prix-tag__corps b { font: 800 62px/1 var(--f-texte); }
+/* Le carton posé devant le pack (dessiné 2× plus grand pour rester net). Il ne donne pas de
+   prix : le site n'en affiche nulle part. */
+.carton-pack { display: flex; flex-direction: column; background: #fff; border: 5px solid #2B2762; color: #2B2762; box-shadow: 0 22px 26px -14px rgba(43, 39, 98, .5); }
+.carton-pack__bande { padding: 12px 24px; background: #EB6DAC; border-bottom: 5px solid #2B2762; font: 800 20px/1 var(--f-texte); letter-spacing: .24em; }
+.carton-pack__corps { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 0 26px; }
+.carton-pack__corps span { font: 600 21px/1 var(--f-texte); letter-spacing: .12em; }
+.carton-pack__corps b { font: 800 58px/1 var(--f-texte); }
 
 /* Affiche « Menu des accords » sur le dernier mur (dessinée 1,5× plus grand) */
 .affiche { padding: 44px; background: #FFFBF6; color: #2B2762; box-shadow: 0 50px 70px -36px rgba(43, 39, 98, .55); }
@@ -470,22 +509,33 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
   .plan__pt { min-width: 29px; height: 29px; padding: 0 6px; font-size: 12.5px; }
 
   .stop, .stop[data-cote] { align-items: flex-end; justify-content: center; padding: calc(var(--bar-h) + 6px) 12px 14px; }
-  .stop.salle[data-univers] { padding-bottom: 14px; }   /* sur téléphone le cartel reste tout en bas, comme les autres */
+  .stop.salle[data-univers], .stop.pack { padding-bottom: 14px; }   /* sur téléphone l'étiquette reste tout en bas, comme les autres */
   /* le cartel occupe le bas de l'écran : ce qui est posé par terre serait coupé en deux, on l'efface le temps de l'arrêt */
   .room.is-arret .au-sol { opacity: 0; }
-  .cartel { width: 100%; max-width: 520px; border-radius: 22px; }
-  .cartel__corps { padding: 16px 18px 18px; }
-  .cartel__titre { font-size: 25px; margin-bottom: 8px; }
-  .cartel__citation { font-size: 17px; margin-bottom: 8px; }
-  .cartel__texte { font-size: 13.5px; line-height: 1.42; margin-bottom: 12px; }
-  .achat { margin-bottom: 12px; }
-  .prix { font-size: 34px; }
-  .cartel--fin .cartel__titre { font-size: 21px; padding-right: 84px; }
-  .pastille-ronde { width: 108px; height: 108px; top: -54px; right: 6px; font-size: 10px; }
-  /* dernier cartel plus compact, pour laisser l'affiche respirer au-dessus */
-  .cartel--fin .achat { flex-wrap: nowrap; gap: 8px; }
-  .cartel--fin .btn { padding: 11px 13px; font-size: 12.5px; white-space: nowrap; }
-  .cartel--fin .mentions { display: none; }
+  /* l'étiquette est couchée en bas de l'écran, sur toute la largeur : droite (penchée, ses coins
+     sortiraient de l'écran) et réduite à l'essentiel, pour laisser la place à la bouteille */
+  .stop .cartel, .stop[data-cote] .cartel { --penche: 0deg; width: 100%; max-width: 520px; border-radius: 18px; }
+  .cartel::before { height: 8px; border-radius: 18px 18px 0 0; }
+  .cartel__corps { padding: 12px 18px 14px; }
+  .etiquette__tete { padding-bottom: 8px; }
+  .etiquette__logo { width: 54px; }
+  .etiquette__num b { font-size: 19px; }
+  .etiquette__titre { margin: 10px 0 3px; font-size: 24px; }
+  .etiquette__texte { margin: 8px 0 10px; line-height: 1.42; }
+  .etiquette__accord { padding: 7px 0; font-size: 15.5px; }
+  .etiquette__mentions, .etiquette__pied { display: none; }
+  .etiquette__pictos { display: block; margin: 9px 0 0; text-align: left; font-size: 11.5px; line-height: 1.4; }
+  .etiquette__pictos li { display: inline; }
+  .etiquette__pictos li + li::before { content: " · "; }
+  .etiquette__pictos .picto, .etiquette__plus { display: none; }
+  .etiquette__appel { padding: 9px 0; }
+  .etiquette--fin .cartel__corps { padding-top: 16px; }
+  .etiquette--fin .etiquette__titre { font-size: 21px; }
+  .etiquette--fin .etiquette__titre::before { width: 96px; }
+  .macaron { width: 108px; height: 108px; top: -54px; right: 6px; font-size: 10px; }
+  /* dernière étiquette plus compacte, pour laisser l'affiche respirer au-dessus */
+  .etiquette--fin .etiquette__appel { flex-wrap: nowrap; gap: 8px; margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
+  .etiquette--fin .btn { padding: 11px 13px; font-size: 12.5px; white-space: nowrap; }
 
   /* le cartel est en bas : si la photo doit être rognée, on garde le haut (le bouchon de la bouteille, l'enseigne du hall) */
   .stop[data-cote] { --mire: 50% 14%; }

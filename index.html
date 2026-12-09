@@ -103,6 +103,17 @@
         <circle cx="243" cy="7" r="5.5" stroke="none"/>
       </g>
     </symbol>
+    <!-- Les petits dessins des contre-étiquettes (le texte de chaque salle a la forme d'une
+         étiquette de dos de bouteille) : accord, température, bulles, verre, pack, étoile,
+         sucre barré, et un code-barres de décor. Dessinés une fois ici, réutilisés partout. -->
+    <symbol id="picto-accord" viewBox="0 0 24 24"><path d="M7 3v6a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2.6 2-2.6 7 0 9"/></symbol>
+    <symbol id="picto-frais" viewBox="0 0 24 24"><path d="M10 4.5a2 2 0 0 1 4 0v9a4.2 4.2 0 1 1-4 0Z"/><path d="M12 9v8"/></symbol>
+    <symbol id="picto-bulles" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><circle cx="16.5" cy="8.5" r="3"/><circle cx="17" cy="18" r="1.6"/></symbol>
+    <symbol id="picto-verre" viewBox="0 0 24 24"><path d="M7 3.5h10l-.8 6.2a4.2 4.2 0 0 1-8.4 0ZM12 14v6M8.5 20.5h7"/></symbol>
+    <symbol id="picto-pack" viewBox="0 0 24 24"><path d="M4 9.5h16V20H4ZM9 9.5V7a3 3 0 0 1 6 0v2.5M9.3 13v3.5M14.7 13v3.5"/></symbol>
+    <symbol id="picto-etoile" viewBox="0 0 24 24"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></symbol>
+    <symbol id="picto-sucre" viewBox="0 0 24 24"><path d="M6.5 9.2 12 6.4l5.5 2.8v6.2L12 18.2l-5.5-2.8ZM6.5 9.2 12 12l5.5-2.8M12 12v6.2M4 20.5 20 3.5"/></symbol>
+    <symbol id="code-barres" viewBox="0 0 112 38"><path d="M0 0h2v38H0zM4 0h1v38H4zM7 0h3v38H7zM12 0h1v38h-1zM15 0h2v38h-2zM19 0h4v38h-4zM25 0h1v38h-1zM28 0h2v38h-2zM32 0h1v38h-1zM35 0h3v38h-3zM40 0h2v38h-2zM44 0h1v38h-1zM47 0h4v38h-4zM53 0h1v38h-1zM56 0h2v38h-2zM60 0h3v38h-3zM65 0h1v38h-1zM68 0h2v38h-2zM72 0h1v38h-1zM75 0h4v38h-4zM81 0h2v38h-2zM85 0h1v38h-1zM88 0h3v38h-3zM93 0h1v38h-1zM96 0h2v38h-2zM100 0h4v38h-4zM106 0h1v38h-1zM109 0h3v38h-3z"/></symbol>
     <!-- le dessin d'une vague (4 ondulations) : réutilisé par l'écran de chargement -->
     <defs><path id="trace-vague" d="M0 26 Q150 -10 300 26 T600 26 T900 26 T1200 26 T1500 26 T1800 26 T2100 26 T2400 26 V60 H0Z"/></defs>
   </svg>
@@ -125,7 +136,7 @@
   <!-- Le tout premier lien de la page : au clavier, il permet de sauter la barre du haut -->
   <a class="evitement" href="#parcours">Aller au contenu</a>
 
-  <!-- ============ En-tête : logo, plan de la galerie, réglage d'affichage, bouton pack ============ -->
+  <!-- ============ En-tête : logo, plan de la galerie, réglage d'affichage, bouton « Où le trouver » ============ -->
   <header class="topbar">
     <a class="topbar__logo" href="#entree" aria-label="Oria — retour à l'entrée">
       <svg viewBox="0 0 378 196"><use href="#logo-oria"/></svg>
@@ -164,7 +175,7 @@
           <p class="reglage__note" id="reglage-note" hidden></p>
         </div>
       </div>
-      <a class="btn btn--bar" href="#pack">Le pack · 5,49&nbsp;€</a>
+      <a class="btn btn--bar" href="ou-trouver.html">Où le trouver</a>
     </div>
   </header>
 
@@ -179,6 +190,8 @@
        Les data-* des salles servent aussi à dessiner l'étiquette de la bouteille :
        un seul endroit à modifier pour changer un texte. Le « | » = saut de ligne.
        data-univers choisit le décor de la salle (un fichier js/salle-… par salle).
+       Le texte d'une salle (son « cartel ») a la forme d'une contre-étiquette : l'étiquette de
+       dos de la bouteille, avec ses pictos, ses petites lignes et son code-barres.
        Chaque arrêt se termine par sa photo (<picture class="photo">) : c'est l'image de la salle
        en vue simple. Elle existe en trois cadrages, et le navigateur prend celui qui va à
        l'écran : très en hauteur (téléphone), un peu en hauteur (tablette debout), en largeur. Dans la galerie elle n'est ni affichée ni téléchargée (loading="lazy" :
@@ -213,13 +226,26 @@
              data-saveur="Yuzu|&amp; gingembre"
              data-citation="Réveille|le foie gras."
              data-bulle="Gazeuse vive">
-      <article class="cartel">
-        <p class="cartel__bande"><span class="pastille">I</span>Salle I · Entrée</p>
+      <article class="cartel etiquette">
         <div class="cartel__corps">
-          <h2 class="cartel__titre">Yuzu &amp;&nbsp;gingembre</h2>
-          <p class="cartel__citation">«&nbsp;Réveille le foie gras.&nbsp;»</p>
-          <p class="cartel__texte">Acidulée, un peu piquante. C'est la première bouteille que tu ouvres, avec l'entrée.</p>
-          <ul class="fiche"><li>Gazeuse vive</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+          <p class="etiquette__tete">
+            <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+            <span class="etiquette__num"><span class="sr-only">Oria, salle I sur IV&nbsp;: </span><span aria-hidden="true"><b>I</b> /&nbsp;IV · </span>l'entrée</span>
+          </p>
+          <h2 class="etiquette__titre">Yuzu &amp;&nbsp;gingembre</h2>
+          <p class="etiquette__nature">Boisson pétillante sans alcool</p>
+          <p class="etiquette__texte">Acidulée, un peu piquante. C'est la première bouteille que tu ouvres, avec l'entrée.</p>
+          <p class="etiquette__accord"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-accord"/></svg>Réveille le foie gras.</p>
+          <ul class="etiquette__pictos">
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-frais"/></svg>Servir entre 6&nbsp;et&nbsp;8&nbsp;°C</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-bulles"/></svg>Gazeuse vive</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-verre"/></svg>0&nbsp;% alcool<span class="etiquette__plus">, 100&nbsp;% réveillon</span></li>
+          </ul>
+          <p class="etiquette__mentions">Mis en bulles à Caen. Édition Noël 2026. Se boit frais, à table, et sans modération. Tenir à l'abri des tontons qui «&nbsp;goûtent juste&nbsp;».</p>
+          <div class="etiquette__pied">
+            <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+            <p class="etiquette__volume">75&nbsp;cl <small>0&nbsp;% vol.</small></p>
+          </div>
         </div>
       </article>
       <picture class="photo">
@@ -234,13 +260,26 @@
              data-saveur="Bourgeon de|sapin &amp; romarin"
              data-citation="Le sapin, mais|dans ton verre."
              data-bulle="Pétillante">
-      <article class="cartel">
-        <p class="cartel__bande"><span class="pastille">II</span>Salle II · Plat</p>
+      <article class="cartel etiquette">
         <div class="cartel__corps">
-          <h2 class="cartel__titre">Bourgeon de sapin &amp;&nbsp;romarin</h2>
-          <p class="cartel__citation">«&nbsp;Le sapin, mais dans ton verre.&nbsp;»</p>
-          <p class="cartel__texte">Résineuse et fraîche. Tu la sers avec le plat&nbsp;: elle tient face à la sauce.</p>
-          <ul class="fiche"><li>Pétillante</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+          <p class="etiquette__tete">
+            <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+            <span class="etiquette__num"><span class="sr-only">Oria, salle II sur IV&nbsp;: </span><span aria-hidden="true"><b>II</b> /&nbsp;IV · </span>le plat</span>
+          </p>
+          <h2 class="etiquette__titre">Bourgeon de sapin &amp;&nbsp;romarin</h2>
+          <p class="etiquette__nature">Boisson pétillante sans alcool</p>
+          <p class="etiquette__texte">Résineuse et fraîche. Tu la sers avec le plat&nbsp;: elle tient face à la sauce.</p>
+          <p class="etiquette__accord"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-accord"/></svg>Le sapin, mais dans ton verre.</p>
+          <ul class="etiquette__pictos">
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-frais"/></svg>Servir entre 6&nbsp;et&nbsp;8&nbsp;°C</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-bulles"/></svg>Pétillante</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-verre"/></svg>0&nbsp;% alcool<span class="etiquette__plus">, 100&nbsp;% réveillon</span></li>
+          </ul>
+          <p class="etiquette__mentions">Mis en bulles à Caen. Édition Noël 2026. Garantie sans aiguilles. Le vrai sapin, tu le laisses dans le salon.</p>
+          <div class="etiquette__pied">
+            <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+            <p class="etiquette__volume">75&nbsp;cl <small>0&nbsp;% vol.</small></p>
+          </div>
         </div>
       </article>
       <picture class="photo">
@@ -255,13 +294,26 @@
              data-saveur="verveine &amp;|anis étoilé"
              data-citation="La bulle qui calme|le tonton."
              data-bulle="Pétillante">
-      <article class="cartel">
-        <p class="cartel__bande"><span class="pastille">III</span>Salle III · Fromage</p>
+      <article class="cartel etiquette">
         <div class="cartel__corps">
-          <h2 class="cartel__titre">La Trêve</h2>
-          <p class="cartel__citation">«&nbsp;La bulle qui calme le tonton.&nbsp;»</p>
-          <p class="cartel__texte">Verveine et anis étoilé. Douce, presque une tisane&nbsp;: tu la sers avec le fromage, quand le ton monte.</p>
-          <ul class="fiche"><li>Pétillante</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+          <p class="etiquette__tete">
+            <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+            <span class="etiquette__num"><span class="sr-only">Oria, salle III sur IV&nbsp;: </span><span aria-hidden="true"><b>III</b> /&nbsp;IV · </span>le fromage</span>
+          </p>
+          <h2 class="etiquette__titre">La Trêve</h2>
+          <p class="etiquette__nature">Boisson pétillante sans alcool</p>
+          <p class="etiquette__texte">Verveine et anis étoilé. Douce, presque une tisane&nbsp;: tu la sers avec le fromage, quand le ton monte.</p>
+          <p class="etiquette__accord"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-accord"/></svg>La bulle qui calme le tonton.</p>
+          <ul class="etiquette__pictos">
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-frais"/></svg>Servir entre 6&nbsp;et&nbsp;8&nbsp;°C</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-bulles"/></svg>Pétillante</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-verre"/></svg>0&nbsp;% alcool<span class="etiquette__plus">, 100&nbsp;% réveillon</span></li>
+          </ul>
+          <p class="etiquette__mentions">Mis en bulles à Caen. Édition Noël 2026. Ne règle aucun débat. Le repousse au dessert.</p>
+          <div class="etiquette__pied">
+            <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+            <p class="etiquette__volume">75&nbsp;cl <small>0&nbsp;% vol.</small></p>
+          </div>
         </div>
       </article>
       <picture class="photo">
@@ -276,13 +328,26 @@
              data-saveur="Clémentine|&amp; cannelle"
              data-citation="La bûche a trouvé|sa bulle."
              data-bulle="Fines bulles">
-      <article class="cartel">
-        <p class="cartel__bande"><span class="pastille">IV</span>Salle IV · Dessert</p>
+      <article class="cartel etiquette">
         <div class="cartel__corps">
-          <h2 class="cartel__titre">Clémentine &amp;&nbsp;cannelle</h2>
-          <p class="cartel__citation">«&nbsp;La bûche a trouvé sa bulle.&nbsp;»</p>
-          <p class="cartel__texte">Fruitée, avec la chaleur de la cannelle. Ses bulles sont fines&nbsp;: tu la gardes pour la bûche.</p>
-          <ul class="fiche"><li>Fines bulles</li><li>75&nbsp;cl</li><li>0&nbsp;% alcool</li></ul>
+          <p class="etiquette__tete">
+            <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+            <span class="etiquette__num"><span class="sr-only">Oria, salle IV sur IV&nbsp;: </span><span aria-hidden="true"><b>IV</b> /&nbsp;IV · </span>le dessert</span>
+          </p>
+          <h2 class="etiquette__titre">Clémentine &amp;&nbsp;cannelle</h2>
+          <p class="etiquette__nature">Boisson pétillante sans alcool</p>
+          <p class="etiquette__texte">Fruitée, avec la chaleur de la cannelle. Ses bulles sont fines&nbsp;: tu la gardes pour la bûche.</p>
+          <p class="etiquette__accord"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-accord"/></svg>La bûche a trouvé sa bulle.</p>
+          <ul class="etiquette__pictos">
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-frais"/></svg>Servir entre 6&nbsp;et&nbsp;8&nbsp;°C</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-bulles"/></svg>Fines bulles</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-verre"/></svg>0&nbsp;% alcool<span class="etiquette__plus">, 100&nbsp;% réveillon</span></li>
+          </ul>
+          <p class="etiquette__mentions">Mis en bulles à Caen. Édition Noël 2026. Garde une place pour la bûche. La deuxième part n'est pas comprise.</p>
+          <div class="etiquette__pied">
+            <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+            <p class="etiquette__volume">75&nbsp;cl <small>0&nbsp;% vol.</small></p>
+          </div>
         </div>
       </article>
       <picture class="photo">
@@ -293,44 +358,57 @@
     </section>
 
     <section class="stop pack t-rose" id="pack" data-cote="gauche">
-      <article class="cartel cartel--pack">
-        <p class="cartel__bande">Pack 4 × 75 cl</p>
+      <article class="cartel etiquette etiquette--pack">
         <div class="cartel__corps">
-          <h2 class="cartel__titre">Le Pack Réveillon</h2>
-          <p class="cartel__citation">4 bulles, 4 temps, 0 alcool.</p>
-          <p class="cartel__texte">Les quatre bouteilles de la visite, une par temps du repas. Même tonton trinque.</p>
-          <div class="achat">
-            <p class="prix"><span class="sr-only">Prix&nbsp;: </span>5,49&nbsp;€</p>
-            <!-- TODO : mettre ici le vrai lien (point de vente, précommande…) -->
-            <a class="btn" href="#menu">Je le veux</a>
+          <p class="etiquette__tete">
+            <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+            <span class="etiquette__num"><span class="sr-only">Oria, </span><span aria-hidden="true"><b>I–IV</b> · </span>le pack</span>
+          </p>
+          <h2 class="etiquette__titre">Le Pack Réveillon</h2>
+          <p class="etiquette__nature">4 bulles, 4 temps, 0 alcool.</p>
+          <p class="etiquette__texte">Les quatre bouteilles de la visite, une par temps du repas. Même tonton trinque.</p>
+          <!-- L'appel principal du site. Pas d'achat en ligne et jamais de prix : le bouton mène
+               à la page des magasins (ou-trouver.html). -->
+          <div class="etiquette__appel">
+            <a class="btn" href="ou-trouver.html">Je le veux</a>
+            <p>En hypers et supermarchés autour de Caen, jusqu'au 31&nbsp;décembre.</p>
           </div>
-          <ul class="fiche"><li>Édition Noël 2026</li><li>Sans sucre ajouté</li></ul>
+          <ul class="etiquette__pictos">
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-pack"/></svg>4&nbsp;×&nbsp;75&nbsp;cl</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-etoile"/></svg>Édition Noël&nbsp;2026</li>
+            <li><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-sucre"/></svg>Sans sucre ajouté</li>
+          </ul>
+          <p class="etiquette__mentions">Mis en bulles à Caen. À ouvrir dans l'ordre du repas. Ou pas&nbsp;: c'est ton réveillon.</p>
+          <div class="etiquette__pied">
+            <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+            <p class="etiquette__volume">Pack de&nbsp;4 <small>0&nbsp;% vol.</small></p>
+          </div>
         </div>
       </article>
       <picture class="photo">
         <source media="(max-aspect-ratio: 3/5)" srcset="assets/vues/pack-portrait.webp" width="780" height="1688">
         <source media="(max-width: 760px), (max-aspect-ratio: 4/5)" srcset="assets/vues/pack-tablette.webp" width="1152" height="1536">
-        <img src="assets/vues/pack-1280.webp" srcset="assets/vues/pack-1280.webp 1280w, assets/vues/pack-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="Le Pack Réveillon Oria : un coffret bleu nuit à poignée qui contient les quatre bouteilles, posé sous des fanions de fête. Sur son étiquette : 5,49 €.">
+        <img src="assets/vues/pack-1280.webp" srcset="assets/vues/pack-1280.webp 1280w, assets/vues/pack-2560.webp 2560w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" width="2560" height="1440" loading="lazy" decoding="async" alt="Le Pack Réveillon Oria : un coffret bleu nuit à poignée qui contient les quatre bouteilles, posé sous des fanions de fête.">
       </picture>
     </section>
 
     <section class="stop fin t-rose" id="menu" data-cote="gauche">
-      <article class="cartel cartel--fin">
+      <article class="cartel etiquette etiquette--fin">
         <div class="cartel__corps">
-          <p class="pastille-ronde" aria-hidden="true">Le dos<br>du pack =<br>ta carte des<br>accords</p>
-          <h2 class="cartel__titre">Fin de la visite. <br>Début du réveillon.</h2>
-          <p class="cartel__texte">Découpe le dos du pack et pose-le sur la table&nbsp;: c'est ton menu des accords, un temps du repas, une bulle.</p>
+          <p class="macaron" aria-hidden="true">Le dos<br>du pack =<br>ta carte des<br>accords</p>
+          <h2 class="etiquette__titre">Fin de la visite. <br>Début du réveillon.</h2>
+          <p class="etiquette__texte">Découpe le dos du pack et pose-le sur la table&nbsp;: c'est ton menu des accords, un temps du repas, une bulle.</p>
           <ol class="sr-only">
             <li>Entrée&nbsp;: Yuzu &amp; gingembre</li>
             <li>Plat&nbsp;: Bourgeon de sapin &amp; romarin</li>
             <li>Fromage&nbsp;: La Trêve, verveine &amp; anis étoilé</li>
             <li>Dessert&nbsp;: Clémentine &amp; cannelle</li>
           </ol>
-          <div class="achat">
-            <a class="btn" href="#pack">Le pack · 5,49&nbsp;€</a>
+          <div class="etiquette__appel">
+            <a class="btn" href="ou-trouver.html">Où le trouver</a>
             <a class="btn btn--ghost" href="#entree">Refaire la visite ↑</a>
           </div>
-          <p class="mentions">Oria · Édition Noël 2026 · Boisson pétillante sans alcool, sans sucre ajouté.</p>
+          <p class="etiquette__mentions">Oria · Édition Noël 2026 · Boisson pétillante sans alcool, sans sucre ajouté.</p>
         </div>
       </article>
       <picture class="photo">
