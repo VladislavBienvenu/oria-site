@@ -494,12 +494,9 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
 .lueur { animation: scintille 2.6s ease-in-out infinite alternate; }
 .lueur--2 { animation-duration: 3.4s; animation-delay: -1.7s; }
 @keyframes scintille { from { opacity: .35; } to { opacity: 1; } }
-/* le dessin glissé dans l'arche, derrière la bouteille */
-.halo { position: absolute; }
 
 /* Fonds derrière les œuvres */
-.arche { border-radius: 200px 200px 0 0; background: linear-gradient(180deg, #FFFCF8, var(--creme) 55%, #F3DFCB); box-shadow: 0 0 0 10px rgba(255, 255, 255, .28); }
-.disque { border-radius: 50%; background: radial-gradient(circle at 38% 30%, #FDA9C6, var(--rose) 62%, #EC5F95); }
+/* (l'arche blanche et le disque rose derrière les bouteilles sont peints dans une image : voir « fondDeStation » dans galerie.js) */
 
 /* Socle : un cylindre vu de face (rectangle + ellipse sur le dessus) */
 .socle { --e: 27px; background: linear-gradient(90deg, #E75C92 0%, #F977A7 24%, #FD9BBE 56%, #EE6498 100%); border-radius: 0 0 50% 50% / 0 0 var(--e) var(--e); }
@@ -522,7 +519,6 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
 .bt-clair .bt-saveur { font-weight: 700; opacity: 1; }
 .bt-clair .bt-accord, .bt-clair .bt-bulle { font-weight: 700; opacity: .96; }
 .bt-clair .bt-bas { font-weight: 600; opacity: .85; }
-.reflet { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .85; }
 .pk-sur { font: 700 10.5px var(--f-titre); }
 .pk-accroche { font: 700 21.5px var(--f-titre); letter-spacing: -.5px; }
 .pk-petit { font: 600 8.6px var(--f-titre); }

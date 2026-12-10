@@ -42,8 +42,15 @@
      moitié moins (FIN = .5, soit quatre fois moins de pixels). FIN ne dépasse jamais 1 : sur
      un grand écran, rien ne change.
      (On regarde l'écran et pas la fenêtre : ainsi agrandir la fenêtre ne rend jamais flou.
-      Et on compte au plus 2 pixels par point : un téléphone à 3 n'a pas besoin de plus.) */
-  const FIN = Math.min(1, Math.max(.5, (screen.height || 1250) * Math.min(window.devicePixelRatio || 1, 2) / 1250));
+      Et on compte au plus 2 pixels par point : un téléphone à 3 n'a pas besoin de plus.)
+
+     Sur écran étroit (téléphone, tablette debout), on peint en plus les murs et les sols à 0,7 :
+     moitié moins de pixels. Pourquoi : un téléphone est haut (il aurait donc droit à la pleine
+     finesse) mais il est lent à peindre et a peu de mémoire graphique, et son écran étroit ne
+     montre des murs latéraux qu'une bande, de loin. Peindre le décor y prenait presque deux
+     fois plus de temps pour une différence qu'on ne voit pas sur un écran de cette taille.
+     (« ?net » dans l'adresse garde la pleine finesse : outils/photos.mjs s'en sert pour ses photos.) */
+  const FIN = Math.max(.5, (ETROIT && !/[?&]net\b/.test(location.search) ? .7 : 1) * Math.min(1, (screen.height || 1250) * Math.min(window.devicePixelRatio || 1, 2) / 1250));
 
   // --- Petits outils ---
   const rgb = h => {
@@ -156,6 +163,7 @@
         attend qu'on s'arrête, pour ne pas saccader la marche. */
   const file = [], journal = [];
   let prevues = 0;                  // combien d'images le décor compte en tout (pour l'écran de chargement)
+  const prevuesPar = [];            // … et salle par salle (0 = le hall)
   let salleEnChantier = 0;          // la salle qu'on est en train de construire : ses images portent son numéro
   let ici = 0, dernierPas = -1e9;   // où est la caméra, et l'heure de son dernier mouvement
   let enChantier = false, dose = 1, avant = 0, peintes = [];
@@ -220,13 +228,22 @@
     journal, reste: () => file.length + peintes.length,
     finesse: FIN,                           // la finesse du décor choisie pour cet écran (1 = pleine)
     get cadence() { return cadence; },      // la cadence mesurée, en ms (0 = pas eu besoin de la mesurer)
-    // de 0 à 1 : la part du décor déjà peinte (js/chargement.js s'en sert)
-    avancement: () => prevues ? Math.min(1, journal.length / prevues) : 1,
+    etroit: ETROIT,
+    /* de 0 à 1 : la part du décor déjà peinte (js/chargement.js s'en sert).
+       jusqua = ne compter que les salles 0 à « jusqua » : l'écran de chargement d'un téléphone
+       s'ouvre dès que ce qu'on voit depuis l'entrée est peint, le reste se peint derrière. */
+    avancement(jusqua) {
+      if (jusqua === undefined) return prevues ? Math.min(1, journal.length / prevues) : 1;
+      let total = 0, faites = 0;
+      for (let i = 0; i <= jusqua; i++) total += prevuesPar[i] || 0;
+      journal.forEach(l => { if (l[0] <= jusqua) faites++; });
+      return total ? Math.min(1, faites / total) : 1;
+    },
     camera(salle, avance) { ici = salle; if (avance) dernierPas = performance.now(); },
   };
-  function fresque(canvas, img, src, miroir, apres) {
+  function fresque(canvas, img, src, miroir, apres, pret) {
     const salle = salleEnChantier, couches = img.fond ? [img.fond, img] : [img];
-    prevues++;
+    prevues++; prevuesPar[salle] = (prevuesPar[salle] || 0) + 1;
     const peindre = () => {
       const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
       // (src est donné en px du dessin : e le convertit en pixels de l'image)
@@ -246,12 +263,80 @@
       return ligne;
     };
     // on attend que toutes les images soient décodées avant de prendre place dans la file
+    // (pret = une promesse à attendre en plus : les polices, pour un dessin qui a du texte)
     const attendues = couches.filter(im => !(im.complete && im.naturalWidth));
-    if (!attendues.length) chantier(salle, peindre, !!img.fond);
+    let n = attendues.length + (pret ? 1 : 0);
+    const partir = () => { if (!--n) chantier(salle, peindre, !!img.fond); };
+    if (!n) chantier(salle, peindre, !!img.fond);
     else {
-      let n = attendues.length;
-      attendues.forEach(im => im.addEventListener('load', () => { if (!--n) chantier(salle, peindre, !!img.fond); }, { once: true }));
+      attendues.forEach(im => im.addEventListener('load', partir, { once: true }));
+      if (pret) pret.then(partir, partir);
     }
+  }
+
+  /* « Figer » un dessin de dessins.js (une bouteille, le pack) : en faire UNE image, comme pour
+     tout le reste du décor. Avant, c'était le dessin vivant, posé dans la page : à chaque pas de
+     la caméra le navigateur devait le redessiner à sa nouvelle taille (verre, dégradés, textes),
+     et il lui gardait en mémoire une grande surface, multipliée par la densité de l'écran (sur un
+     téléphone, plus que pour tous les murs réunis). C'est ce qui faisait apparaître la bouteille
+     en retard ou par morceaux sur mobile. Une image, il n'a qu'à la déplacer.
+
+     Le hic : une image SVG ne voit ni le CSS de la page, ni ses polices, ni le logo (rangé dans
+     index.html). Donc :
+     1. on pose un instant le dessin dans la page, invisible, pour y lire chaque texte tel que le
+        CSS le compose (police, taille, couleur, place) ;
+     2. on peint le dessin SANS ses textes, avec le logo recopié dedans ;
+     3. on écrit les textes par-dessus, avec les polices de la page.
+     larg × haut = sa taille dans la salle ; k = pixels de l'image par px du décor. */
+  function figer(texte, larg, haut, k, classe) {
+    const c = document.createElement('canvas');
+    c.className = classe;
+    c.width = Math.round(larg * k); c.height = Math.round(haut * k);
+
+    // 1. les textes, lus dans la page
+    const banc = div('', document.body);
+    banc.style.cssText = `position:absolute;left:-9999px;top:0;width:${larg}px;height:${haut}px;visibility:hidden`;
+    banc.innerHTML = texte;
+    const svg = banc.firstElementChild;
+    svg.style.cssText = 'display:block;width:100%;height:100%';
+    const textes = Array.from(svg.querySelectorAll('text')).map(t => {
+      const cs = getComputedStyle(t), m = t.getCTM();
+      let opacite = 1;
+      for (let e = t; e && e !== svg; e = e.parentNode) opacite *= +getComputedStyle(e).opacity;
+      return {
+        mot: t.textContent, x: +t.getAttribute('x') || 0, y: +t.getAttribute('y') || 0,
+        m: [m.a, m.b, m.c, m.d, m.e, m.f], opacite, couleur: cs.fill,
+        police: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, espace: cs.letterSpacing,
+        cale: { middle: 'center', end: 'right' }[cs.textAnchor] || 'left',
+      };
+    });
+    banc.remove();
+
+    // 2. le dessin sans ses textes, à la taille de l'image, avec le logo dedans
+    const logo = document.getElementById('logo-oria');
+    // (sans les commentaires : une image SVG est lue comme du XML, plus strict que la page, où
+    //  un commentaire qui contient deux tirets de suite, comme « --logo-ombre », est une erreur)
+    const nu = texte.replace(/<text\b[^>]*>[^<]*<\/text>/g, '')
+      .replace('<svg ', `<svg width="${c.width}" height="${c.height}" `)
+      .replace('<defs>', '<defs>' + (logo ? new XMLSerializer().serializeToString(logo) : ''))
+      .replace(/<!--[\s\S]*?-->/g, '');
+    const img = imageSVG(nu);
+
+    // 3. les textes par-dessus. On attend leurs polices (3 s au plus : sans réseau, la police de secours fera l'affaire)
+    const polices = document.fonts && document.fonts.load
+      ? Promise.race([Promise.all(textes.map(t => document.fonts.load(t.police, t.mot))), new Promise(f => setTimeout(f, 3000))])
+      : null;
+    fresque(c, img, null, false, ctx => {
+      textes.forEach(t => {
+        ctx.save();
+        ctx.setTransform(t.m[0] * k, t.m[1] * k, t.m[2] * k, t.m[3] * k, t.m[4] * k, t.m[5] * k);
+        ctx.font = t.police; ctx.textAlign = t.cale; ctx.fillStyle = t.couleur; ctx.globalAlpha = t.opacite;
+        if ('letterSpacing' in ctx && t.espace !== 'normal') ctx.letterSpacing = t.espace;
+        ctx.fillText(t.mot, t.x, t.y);
+        ctx.restore();
+      });
+    }, polices);
+    return c;
   }
 
   /* ------------------------------------------------------------------------
@@ -457,9 +542,9 @@
      ------------------------------------------------------------------------ */
   function outils(r, o) {
     const groupe = r.objets, vivants = [];
-    // sur petit écran, des images moins lourdes : un téléphone a moins de mémoire (et l'écran est petit).
-    // (et partout, la finesse suit l'écran : voir FIN, tout en haut)
-    const leger = Math.max(.5, (ETROIT ? .7 : 1) * FIN);
+    // la finesse des objets suit celle du décor (voir FIN, tout en haut : elle compte déjà
+    // le « moins fin » des écrans étroits, où un téléphone a moins de mémoire)
+    const leger = FIN;
     const toile = (m, larg, k, classe) => {
       const c = document.createElement('canvas');
       k *= leger;
@@ -528,14 +613,15 @@
         return el;
       },
 
-      /* Un dessin rond glissé DANS l'arche, centré sur la bouteille (R = son rayon).
-         L'arche le découpe à sa forme ; renvoie le <svg>, pour pouvoir l'animer. */
+      /* Un dessin rond peint DANS l'arche, centré sur la bouteille (R = son rayon).
+         Il est peint par-dessus l'image de l'arche, découpé à sa forme. */
       halo(dessin, R) {
-        const a = o.arche;
-        a.style.overflow = 'hidden';
-        a.innerHTML = `<svg class="halo" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" ` +
-          `style="left:${a.offsetWidth / 2 - R}px;top:${o.yObjet - R}px;width:${2 * R}px;height:${2 * R}px">${dessin}</svg>`;
-        return a.firstElementChild;
+        const a = o.arche, F = a.fondStation, l = F.l, h = F.h, M = F.M;
+        const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-M} ${-M} ${l + 2 * M} ${h + 2 * M}" width="${a.width}" height="${a.height}">` +
+          `<clipPath id="arche"><path d="M0 ${h}V${l / 2}A${l / 2} ${l / 2} 0 0 1 ${l} ${l / 2}V${h}Z"/></clipPath>` +
+          `<g clip-path="url(#arche)"><g transform="translate(${l / 2} ${o.yObjet})">${dessin}</g></g></svg>`;
+        fresque(a, imageSVG(doc));      // (la fresque se pose sur l'arche déjà peinte, sans l'effacer)
+        return a;
       },
 
       // Un tableau sur un mur latéral
@@ -550,23 +636,61 @@
      Une « station » = fond (arche ou disque) + socle + objet + bulles.
      Ce sont des panneaux plats qui regardent la caméra.
 
+     Tout y est une image toute prête, sauf le socle et les bulles (petits, et les bulles bougent).
+
      → Pour utiliser tes rendus à la place des dessins SVG : passe à o.svg
        une balise image, ex. '<img src="assets/bouteille-1.png" alt="">'
        (PNG ou WebP à fond transparent, cadré serré sur la bouteille).
      ------------------------------------------------------------------------ */
+  /* Le fond d'une station : l'arche blanche derrière une bouteille, ou le disque rose derrière
+     le pack. C'est une image peinte ici, une fois (et non un bloc de la page avec un dégradé) :
+     pour la même raison que les bouteilles, voir « figer ». M = la marge autour de l'arche, où
+     passe son liseré clair. Renvoie l'image, avec { l, h, M } : sa taille et sa marge en px du décor. */
+  function fondDeStation(type, k) {
+    const arche = type === 'arche', l = arche ? 400 : 700, h = arche ? 860 : 700, M = arche ? 10 : 0;
+    const c = document.createElement('canvas'), ctx = c.getContext('2d');
+    c.className = 'pl';
+    c.width = Math.round((l + 2 * M) * k); c.height = Math.round((h + 2 * M) * k);
+    ctx.scale(k, k); ctx.translate(M, M);
+    if (arche) {
+      // un rectangle au sommet en demi-cercle ; e = de combien on l'élargit (pour le liseré)
+      const forme = e => { ctx.beginPath(); ctx.moveTo(-e, h + e); ctx.lineTo(-e, l / 2); ctx.arc(l / 2, l / 2, l / 2 + e, Math.PI, 0); ctx.lineTo(l + e, h + e); ctx.closePath(); };
+      forme(M); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#FFFCF8'); g.addColorStop(.55, '#FDF1E5'); g.addColorStop(1, '#F3DFCB');
+      forme(0); ctx.fillStyle = g; ctx.fill();
+    } else {
+      const g = ctx.createRadialGradient(l * .38, h * .3, 0, l * .38, h * .3, Math.hypot(l * .62, h * .7));
+      g.addColorStop(0, '#FDA9C6'); g.addColorStop(.62, ROSE); g.addColorStop(1, '#EC5F95');
+      ctx.beginPath(); ctx.arc(l / 2, h / 2, l / 2, 0, 2 * Math.PI); ctx.fillStyle = g; ctx.fill();
+    }
+    return Object.assign(c, { fondStation: { l, h, M, arche } });
+  }
+
   function station(room, o) {
     const hautSocle = G.SOL - o.socle.h;
 
-    const fond = div('pl ' + o.fond, room);
-    if (o.fond === 'arche') place(fond, { w: 400, h: 860, x: o.x, y: G.SOL - 430, z: o.z - 170 });
-    else place(fond, { w: 700, h: 700, x: o.x, y: hautSocle - o.h / 2, z: o.z - 170 });
+    // (un dégradé tout simple : peu de pixels suffisent, il faut juste que son bord reste net)
+    const fond = fondDeStation(o.fond, (o.fond === 'arche' ? 1.2 : 1) * (ETROIT ? .82 : 1)), F = fond.fondStation;
+    room.appendChild(fond);
+    place(fond, { w: F.l + 2 * F.M, h: F.h + 2 * F.M, x: o.x, y: F.arche ? G.SOL - F.h / 2 : hautSocle - o.h / 2, z: o.z - 170 });
 
     const socle = div('pl socle' + (o.socle.w > 400 ? ' socle--large' : ''), room);
     place(socle, { w: o.socle.w, h: o.socle.h, x: o.x, y: G.SOL - o.socle.h / 2, z: o.z });
 
-    const objet = div('pl objet', room);
-    place(objet, { w: o.w, h: o.h, x: o.x, y: hautSocle - o.h / 2 + 8, z: o.z + 3, k: 2 });
-    objet.innerHTML = o.svg;
+    // l'objet : un dessin de dessins.js, figé en image (2,4 pixels par px du décor : c'est la bouteille
+    // qu'on regarde en premier, elle doit rester nette de près, même sur un grand écran),
+    // ou n'importe quelle balise (un vrai rendu : '<img src="assets/bouteille-1.png" alt="">')
+    let objet;
+    if (/^\s*<svg/.test(o.svg)) {
+      objet = figer(o.svg, o.w, o.h, 2.4, 'pl objet');
+      room.appendChild(objet);
+      place(objet, { w: o.w, h: o.h, x: o.x, y: hautSocle - o.h / 2 + 8, z: o.z + 3 });
+    } else {
+      objet = div('pl objet', room);
+      place(objet, { w: o.w, h: o.h, x: o.x, y: hautSocle - o.h / 2 + 8, z: o.z + 3, k: 2 });
+      objet.innerHTML = o.svg;
+    }
 
     // Les bulles : n = combien, d = diamètres mini/maxi, t = durées de montée mini/maxi (s).
     // Chaque univers peut les régler pour raconter SA boisson (vive, pétillante, fine…).

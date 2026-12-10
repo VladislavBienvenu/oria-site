@@ -59,11 +59,13 @@ const convertir = (png, largeur, hauteur, qualite, format = 'image/webp') => ate
 for (const f of FORMATS) {
   const ctx = await nav.newContext({ viewport: f.vue, screen: f.vue, deviceScaleFactor: f.densite });
   const page = await ctx.newPage();
-  await page.goto(adresse, { waitUntil: 'load' });
+  // « ?net » : même sur écran étroit, le décor est peint à pleine finesse (voir FIN dans js/galerie.js).
+  // Pourquoi : une photo reste à l'écran, on a le temps de voir qu'elle est moins fine.
+  await page.goto(adresse + (adresse.includes('?') ? '&' : '?') + 'net', { waitUntil: 'load' });
   const vue = await page.evaluate(() => window.Oria && Oria.affichage && Oria.affichage.vue);
   if (vue !== 'animee') throw new Error('La galerie animée ne s\'est pas ouverte (vue : ' + vue + '). Il faut un Chrome avec accélération graphique.');
   // le décor est peint, l'écran de chargement est parti, les polices sont là
-  await page.waitForFunction(() => Oria.chantier.journal.length > 50 && Oria.chantier.reste() === 0 && !document.getElementById('chargement'), null, { timeout: 120000 });
+  await page.waitForFunction(() => Oria.chantier.avancement() === 1 && Oria.chantier.reste() === 0 && !document.getElementById('chargement'), null, { timeout: 120000 });
   await page.evaluate(() => document.fonts.ready);
   // on ne garde que le décor : ni cartels, ni barre du haut
   await page.addStyleTag({ content: '.stop, .topbar, #diag { visibility: hidden !important; }' });

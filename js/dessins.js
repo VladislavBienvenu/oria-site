@@ -1,8 +1,8 @@
 /* ==========================================================================
    ORIA — dessins.js
-   Les bouteilles et le pack dessinés en SVG (du vectoriel : net à n'importe
-   quel zoom, et chaque texte reste modifiable), d'après le visuel du pack et
-   des quatre bouteilles. Pour les remplacer par de vraies images (une par
+   Les bouteilles et le pack dessinés en SVG (chaque texte reste modifiable ici ;
+   la galerie en fait ensuite une image, voir « figer » dans galerie.js), d'après
+   le visuel du pack et des quatre bouteilles. Pour les remplacer par de vraies images (une par
    bouteille, sur fond transparent), voir la fonction station() dans galerie.js.
    ========================================================================== */
 (function () {
@@ -13,6 +13,9 @@
   const CREME = '#FDF1E5';
   const JAUNE_LOGO = '#FCCE34';      // l'ombre décalée du logo et des chiffres
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  // un reflet sur le verre : un trait blanc arrondi. (Écrit ici et pas dans le CSS : la galerie
+  // transforme ces dessins en images, et une image ne voit pas le CSS de la page.)
+  const REFLET = 'fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"';
 
   // Dégradé de la capsule bleu nuit (le reflet clair à gauche donne le volume du cylindre)
   const capsule = id => `
@@ -106,10 +109,10 @@
   <!-- les bords du verre : sombres (le verre y est vu dans son épaisseur), doublés d'un liseré de lumière -->
   <path d="${EPAULE}" fill="none" stroke="#1B1640" stroke-opacity=".42" stroke-width="5"/>
   <path d="${EPAULE}" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1.8"/>
-  <path class="reflet" d="M27 288 C30 254 50 238 71 229"/>
-  <path class="reflet" d="M40 294 C42 274 51 261 62 253" style="opacity:.45;stroke-width:3"/>
-  <path class="reflet" d="M172 274 C168 261 161 251 152 245" style="opacity:.65;stroke-width:4"/>
-  <path class="reflet" d="M72 184 V204" style="opacity:.7;stroke-width:3"/>
+  <path ${REFLET} d="M27 288 C30 254 50 238 71 229"/>
+  <path ${REFLET} d="M40 294 C42 274 51 261 62 253" style="opacity:.45;stroke-width:3"/>
+  <path ${REFLET} d="M172 274 C168 261 161 251 152 245" style="opacity:.65;stroke-width:4"/>
+  <path ${REFLET} d="M72 184 V204" style="opacity:.7;stroke-width:3"/>
   <!-- capsule -->
   <rect x="58" y="0" width="84" height="178" rx="9" fill="url(#${id}-cap)"/>
   <rect x="58" y="166" width="84" height="12" fill="#0F0530" opacity=".45"/>
@@ -154,8 +157,8 @@
       </g>
       <path d="${forme}" fill="none" stroke="${ENCRE}" stroke-opacity=".3" stroke-width="4.5"/>
       <path d="${forme}" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2"/>
-      <path class="reflet" d="M${cx - 60} 318 C${cx - 57} 292 ${cx - 40} 275 ${cx - 24} 266" style="opacity:.95"/>
-      <path class="reflet" d="M${cx + 52} 298 l10 14" style="opacity:.65;stroke-width:8"/>
+      <path ${REFLET} d="M${cx - 60} 318 C${cx - 57} 292 ${cx - 40} 275 ${cx - 24} 266" style="opacity:.95"/>
+      <path ${REFLET} d="M${cx + 52} 298 l10 14" style="opacity:.65;stroke-width:8"/>
       <rect x="${cx - 37}" y="56" width="74" height="162" rx="8" fill="url(#pk-cap)"/>`; }).join('');
 
     // bandeau de 4 carrés (face) + 4 tranches (côté)
