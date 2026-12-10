@@ -57,6 +57,22 @@
 /* ---------- 5. Notre histoire ----------
    Même charpente que la page des magasins : une image qui reste à l'écran à gauche,
    le texte qui défile à droite. */
+/* Le film (la pub) : au-dessus de l'histoire, sur toute la largeur. Même cadre que la photo du pack.
+   aspect-ratio réserve sa place avant que l'affiche soit chargée : la page ne saute pas. */
+.film { margin-bottom: clamp(36px, 5vw, 64px); }
+.film .pv__h2 { margin-bottom: 14px; }
+.film__video {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  max-width: calc((100vh - 150px) * 16 / 9);      /* dans une fenêtre basse, le film reste entier à l'écran */
+  background: #0C0B16; border: 2.5px solid var(--encre); border-radius: 26px;
+}
+.film__legende { margin-top: 10px; font-size: 12.5px; line-height: 1.5; opacity: .8; }
+.film__texte { margin-top: 6px; max-width: 46em; }
+.film__texte summary { display: inline-block; padding: 6px 0; font: 700 14px/1.4 var(--f-rond); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.film__texte summary::-webkit-details-marker { display: none; }
+.film__texte summary::after { content: " +"; text-decoration: none; display: inline-block; margin-left: .3em; }
+.film__texte[open] summary::after { content: " –"; }
+.film__texte .pv__texte { margin-top: 8px; padding-left: 14px; border-left: 2.5px solid var(--encre); }
 .histoire { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
 .histoire__image { position: sticky; top: 20px; margin: 0; }
 .histoire__image img {
@@ -164,6 +180,7 @@
   .histoire, .suivre { grid-template-columns: minmax(0, 1fr); }
   .histoire__image { position: static; }
   .histoire__image img { height: min(440px, 62vh); }
+  .film__video { border-radius: 18px; }
 }
 @media (max-width: 420px) {
   .quatre { grid-template-columns: minmax(0, 1fr); }

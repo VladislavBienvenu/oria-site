@@ -95,6 +95,35 @@
       <p class="pv__chapo">Oria est né à Caen, d'une question toute bête&nbsp;: pourquoi celui qui ne boit pas d'alcool trinque-t-il toujours avec un soda&nbsp;?</p>
     </header>
 
+    <!-- ============ Le film ============
+         La pub d'Oria. Deux fichiers : le navigateur prend le 720p sur petit écran (6 Mo) et le
+         1080p ailleurs (13,5 Mo). preload="none" : tant qu'on n'a pas appuyé sur lecture, seule
+         l'affiche est téléchargée, la page reste légère (surtout en données mobiles).
+         Pas de lecture automatique : le film a du son, c'est au visiteur de le lancer.
+         Les répliques sont écrites dans l'image ; le texte du film est aussi repris dessous,
+         pour ceux qui ne voient pas l'image ou ne peuvent pas lancer la vidéo. -->
+    <section class="film" aria-labelledby="titre-film">
+      <h2 class="pv__h2" id="titre-film">Notre pub du réveillon</h2>
+      <video class="film__video" controls playsinline preload="none" width="1920" height="1080"
+             poster="assets/pub/pub-oria-affiche.jpg" aria-describedby="film-legende">
+        <source src="assets/pub/pub-oria-720.mp4" type="video/mp4" media="(max-width: 760px)">
+        <source src="assets/pub/pub-oria-1080.mp4" type="video/mp4">
+        <p>Ton navigateur ne lit pas cette vidéo. <a href="assets/pub/pub-oria-1080.mp4">Ouvre le film dans un nouvel onglet.</a></p>
+      </video>
+      <p class="film__legende" id="film-legende">45&nbsp;secondes, avec le son. Les répliques sont écrites à l'image.</p>
+      <details class="film__texte">
+        <summary>Lire le texte du film</summary>
+        <div class="pv__texte">
+          <p>Un soir de neige, un homme attend seul sur un banc. Sur son téléphone, la conversation «&nbsp;Famille&nbsp;»&nbsp;: «&nbsp;Il a arrêté de boire.&nbsp;» Réponse&nbsp;: «&nbsp;Et qui s'occupe des boissons&nbsp;??&nbsp;»</p>
+          <p>«&nbsp;Depuis que j'ai arrêté de boire… il paraît que je suis devenu chiant.&nbsp;»</p>
+          <p>Il arrive chez les siens. Toute la famille l'attend, le tonton à moustache a les bras croisés. «&nbsp;Fini le 4-2-3-1. Ce soir… on joue en 4-4-0. Quatre bulles, quatre temps, zéro alcool&nbsp;!&nbsp;» Les quatre bouteilles Oria s'alignent, on sert, on trinque.</p>
+          <p>Le tonton&nbsp;: «&nbsp;De toute façon, t'es devenu chiant&nbsp;!&nbsp;» «&nbsp;Mais je vous em—&nbsp;» Un bouchon saute et lui coupe la parole. Le tonton goûte, puis sourit&nbsp;: «&nbsp;Bon… t'es pas si chiant.&nbsp;»</p>
+          <p>Par la fenêtre, toute la tablée trinque. «&nbsp;Pour un bon réveillon, pas besoin d'un p'tit truc en plus. Juste d'un truc en moins.&nbsp;»</p>
+          <p>À la fin, le pack et les quatre bouteilles&nbsp;: «&nbsp;Oria. L'eau comme vous ne l'avez jamais bue. 4&nbsp;bulles, 4&nbsp;temps, 0&nbsp;alcool.&nbsp;»</p>
+        </div>
+      </details>
+    </section>
+
     <div class="histoire">
 
       <!-- La photo du pack : la même que dans la vue simple de la galerie (assets/vues). -->
