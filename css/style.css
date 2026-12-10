@@ -303,6 +303,13 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
 .surtitre { font: 800 12px/1.4 var(--f-texte); letter-spacing: .22em; text-transform: uppercase; }
 .hero__logo { margin: 18px 0 26px; }
 .hero__logo .logo { width: min(520px, 41vw); }
+/* Les quatre boules pendues au logo : réservées aux petits écrans (voir plus bas). Dessinées dans le
+   même repère que le logo et posées exactement sur lui, elles débordent vers le bas. */
+.hero__boules { display: none; position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; pointer-events: none; }
+/* chacune se balance autour de son nœud sur la lettre (l'origine 0 0 = son point d'accroche) */
+.hero__boule { transform-origin: 0 0; }
+.galerie .hero__boule { animation: boule-balance var(--t, 7s) ease-in-out var(--delai, 0s) infinite alternate; }
+@keyframes boule-balance { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
 .accroche { font: 600 clamp(28px, 3.1vw, 46px)/1.05 var(--f-rond); margin-bottom: 14px; }
 .hero__texte { max-width: 34ch; font-size: clamp(14.5px, 1.2vw, 17px); }
 .hint {
@@ -605,7 +612,9 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
   .hero { --mire: 50% 0%; }
   .hero { align-items: stretch; }
   .hero__bloc { width: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; align-items: center; text-align: center; }
-  .hero__logo { margin: 10px 0 0; }
+  /* le titre prend juste la largeur du logo : les boules, posées sur lui, tombent pile sur les lettres */
+  .hero__logo { position: relative; width: fit-content; margin: 10px auto 0; }
+  .hero__boules { display: block; }
   .hero__logo .logo { width: min(270px, 68vw); }
   .surtitre { font-size: 10.5px; }
   .accroche { font-size: 27px; margin-bottom: 8px; }
@@ -655,14 +664,14 @@ html:not(.galerie) .piste { display: none; }
    Pourquoi : tant qu'une seule chose bouge, le navigateur redessine TOUT l'écran 60 fois par
    seconde, même quand on ne scrolle pas. Sans elles, il ne travaille que pendant qu'on avance. */
 .leger .fizz { display: none; animation: none; }
-.leger .pendu, .leger .lueur { animation: none; }
+.leger .pendu, .leger .lueur, .leger .hero__boule { animation: none; }
 
 /* Galerie calme : la classe « calme » est posée dans index.html quand le visiteur l'a choisie
    (réglage « Affichage » du menu) ou que son système demande moins d'animations. Plus rien ne bouge
    tout seul, les cartels apparaissent d'un coup, et l'écran de chargement n'a plus de vagues :
    le logo sur fond crème, puis un fondu. La caméra, elle, suit toujours le scroll. */
 .calme .fizz, .calme .hint__trait::after { display: none; animation: none; }
-.calme .pendu, .calme .lueur, .calme .chargement__logo { animation: none; }
+.calme .pendu, .calme .lueur, .calme .chargement__logo, .calme .hero__boule { animation: none; }
 .calme .chargement__flot, .calme .chargement__bulles { display: none; }
 .calme .stop > *, .calme .cartel__corps > * { transition-duration: .01s; transition-delay: 0s !important; }
 .calme .btn, .calme .plan__pt { transition: none; }

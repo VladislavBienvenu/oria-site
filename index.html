@@ -216,6 +216,65 @@
           <p class="surtitre">Édition Noël 2026 · Sans alcool</p>
           <h1 class="hero__logo">
             <svg class="logo" viewBox="0 0 400 145.48" aria-hidden="true"><use href="#logo-oria"/></svg>
+            <!-- Petit écran : les « 4 bulles » du hall pendent du logo lui-même (flanc gauche du O, queue du a).
+                 Même repère que le logo (400 de large) : les ficelles restent nouées à la lettre à toutes les tailles.
+                 Sur grand écran elles pendent du plafond, dans la scène (js/salle-0-hall.js). -->
+            <svg class="hero__boules" viewBox="0 0 400 145.48" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="hall-ruban" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFA3C4"/><stop offset="1" stop-color="#E85A90"/></linearGradient>
+                <g id="hall-noeud" transform="scale(.66)">
+                  <path d="M-2 4C-10 34-22 52-31 70L-15 63L-9 78C-2 56 2 30 4 6Z" fill="#E4588D"/>
+                  <path d="M2 4C11 34 24 50 35 66L19 61L15 76C7 54 0 30-4 6Z" fill="#EE6E9F"/>
+                  <path d="M0 0C-14-24-46-28-51-8C-55 9-30 18 0 4Z" fill="url(#hall-ruban)"/>
+                  <path d="M0 0C14-24 46-28 51-8C55 9 30 18 0 4Z" fill="url(#hall-ruban)"/>
+                  <ellipse cy="2" rx="9.5" ry="8.5" fill="#DE4E87"/>
+                </g>
+              </defs>
+              <g transform="translate(24 138)"><g class="hero__boule" style="--t:6.1s;--delai:-1.2s">
+                <path d="M0 -1.5V28" stroke="#A8824C" stroke-width="1.4"/>
+                <g transform="translate(0 26) scale(0.333) translate(-65 -40)">
+                  <circle cx="65" cy="106" r="54" fill="#FAD070"/>
+                  <path d="M115.7 124.5A54 54 0 0 1 14.3 124.5A72 72 0 0 0 115.7 124.5Z" fill="#2B2762" opacity=".13"/>
+                  <ellipse cx="45" cy="85" rx="12" ry="20" fill="#fff" opacity=".55" transform="rotate(30 45 85)"/>
+                  <circle cx="87" cy="134" r="5" fill="#fff" opacity=".3"/>
+                  <rect x="56" y="44" width="18" height="12" rx="3" fill="#DDAA3C"/>
+                  <use href="#hall-noeud" x="65" y="42"/>
+                </g>
+              </g></g>
+              <g transform="translate(3 117)"><g class="hero__boule" style="--t:7.4s;--delai:-4.6s">
+                <path d="M0 -1.5V94" stroke="#A8824C" stroke-width="1.4"/>
+                <g transform="translate(0 92) scale(0.389) translate(-65 -40)">
+                  <circle cx="65" cy="106" r="54" fill="#34AD75"/>
+                  <path d="M115.7 124.5A54 54 0 0 1 14.3 124.5A72 72 0 0 0 115.7 124.5Z" fill="#2B2762" opacity=".13"/>
+                  <ellipse cx="45" cy="85" rx="12" ry="20" fill="#fff" opacity=".55" transform="rotate(30 45 85)"/>
+                  <circle cx="87" cy="134" r="5" fill="#fff" opacity=".3"/>
+                  <rect x="56" y="44" width="18" height="12" rx="3" fill="#DDAA3C"/>
+                  <use href="#hall-noeud" x="65" y="42"/>
+                </g>
+              </g></g>
+              <g transform="translate(397 127)"><g class="hero__boule" style="--t:6.8s;--delai:-2.9s">
+                <path d="M0 -1.5V86" stroke="#A8824C" stroke-width="1.4"/>
+                <g transform="translate(0 84) scale(0.38) translate(-65 -40)">
+                  <circle cx="65" cy="106" r="54" fill="#C6B6F9"/>
+                  <path d="M115.7 124.5A54 54 0 0 1 14.3 124.5A72 72 0 0 0 115.7 124.5Z" fill="#2B2762" opacity=".13"/>
+                  <ellipse cx="45" cy="85" rx="12" ry="20" fill="#fff" opacity=".55" transform="rotate(30 45 85)"/>
+                  <circle cx="87" cy="134" r="5" fill="#fff" opacity=".3"/>
+                  <rect x="56" y="44" width="18" height="12" rx="3" fill="#DDAA3C"/>
+                  <use href="#hall-noeud" x="65" y="42"/>
+                </g>
+              </g></g>
+              <g transform="translate(375 131)"><g class="hero__boule" style="--t:5.6s;--delai:-0.4s">
+                <path d="M0 -1.5V25" stroke="#A8824C" stroke-width="1.4"/>
+                <g transform="translate(0 23) scale(0.333) translate(-65 -40)">
+                  <circle cx="65" cy="106" r="54" fill="#FB9079"/>
+                  <path d="M115.7 124.5A54 54 0 0 1 14.3 124.5A72 72 0 0 0 115.7 124.5Z" fill="#2B2762" opacity=".13"/>
+                  <ellipse cx="45" cy="85" rx="12" ry="20" fill="#fff" opacity=".55" transform="rotate(30 45 85)"/>
+                  <circle cx="87" cy="134" r="5" fill="#fff" opacity=".3"/>
+                  <rect x="56" y="44" width="18" height="12" rx="3" fill="#DDAA3C"/>
+                  <use href="#hall-noeud" x="65" y="42"/>
+                </g>
+              </g></g>
+            </svg>
             <span class="sr-only">Oria</span>
           </h1>
         </div>

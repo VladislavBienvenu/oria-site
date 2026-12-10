@@ -7,7 +7,8 @@
    1. une guirlande d'ampoules aux couleurs des quatre salles encadre la porte (sur un
       mur crème, des ampoules blanches ne se voyaient pas) : c'est elle qui scintille ;
    2. « 4 bulles » : quatre boules aux couleurs des quatre salles pendent de part et
-      d'autre de la porte, et se balancent doucement ;
+      d'autre de la porte, et se balancent doucement (sur écran étroit, elles pendent du
+      logo lui-même : voir .hero__boules dans index.html) ;
    3. la lumière de la galerie déborde sur le parquet, avec quelques confettis.
    Murs et sol ont la même matière que la salle du pack (enduit crème, bois clair,
    parquet blond) : la visite commence et finit dans la même maison.
@@ -25,10 +26,8 @@
   const H = 1150, LAMBRIS = 170;
 
   /* Les quatre bulles : [x, distance au mur de la porte, hauteur du bas, largeur].
-     Sur grand écran elles s'écartent de la porte (le texte est à gauche, loin d'elles) ;
-     sur écran étroit on ne voit guère plus large que la porte : elles se serrent contre elle. */
+     Elles s'écartent de la porte (le texte est à gauche, loin d'elles). */
   const BULLES = [[-440, 140, -290, 128], [-610, 300, -130, 146], [-770, 190, -350, 120], [418, 230, -190, 132]];
-  const BULLES_ETROIT = [[-372, 110, -330, 78], [-408, 230, -150, 90], [368, 180, -230, 84], [404, 90, -400, 76]];
 
   /* ---------- Les dessins ---------- */
 
@@ -126,13 +125,17 @@
       fp.halos.forEach((m, j) => D.plan(m, { larg: fp.fil.w, x: 0, y, z: zb + 7, k: .4, classe: 'lueur lueur--' + (j + 1) }));
       D.plan(fp.fil, { larg: fp.fil.w, x: 0, y, z: zb + 8, k: 1.5 });
 
+      // Sur écran étroit, le décor s'arrête là. Le logo est en haut de l'écran et la scène change
+      // d'échelle avec la hauteur de la fenêtre : des boules pendues au plafond ne tomberaient
+      // jamais deux fois au même endroit par rapport aux lettres. Elles sont donc accrochées au
+      // logo lui-même (.hero__boules, dans index.html), et la guirlande haute passerait derrière lui.
+      if (D.etroit) return;
+
       // 2. Les quatre bulles
-      (D.etroit ? BULLES_ETROIT : BULLES).forEach(([x, recul, bas, larg], i) =>
+      BULLES.forEach(([x, recul, bas, larg], i) =>
         D.pendre(bulle(QUATRE[i]), { x, z: zb + recul, bas, larg }));
 
-      // 3. Une seule guirlande d'un mur à l'autre, haute et tendue pour passer au-dessus de
-      //    l'enseigne. Pas sur écran étroit : le logo y est en haut, elle passerait derrière lui.
-      if (D.etroit) return;
+      // 3. Une seule guirlande d'un mur à l'autre, haute et tendue pour passer au-dessus de l'enseigne.
       const gl = guirlande(530, G.W, 60, 14), h = 60 + 120;
       gl.halos.forEach((m, j) => D.plan(m, { larg: G.W, x: 0, y: -706 - 26 + h / 2, z: zb + 419, k: .4, classe: 'lueur lueur--' + (j + 1) }));
       D.plan(gl.fil, { larg: G.W, x: 0, y: -706 - 26 + h / 2, z: zb + 420, k: 1 });
