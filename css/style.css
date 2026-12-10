@@ -134,9 +134,9 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
   100% { transform: translate3d(0, -122vh, 0); }
 }
 
-/* le logo flotte à la surface (d'une seule couleur : il doit rester lisible sur les quatre) */
+/* le logo flotte à la surface (son ombre en crème et pas en jaune : elle doit se voir sur les quatre couleurs) */
 .chargement__logo {
-  position: relative; display: block; width: min(320px, 60vw); height: auto; --logo-bulle: currentColor;
+  position: relative; display: block; width: min(400px, 72vw); height: auto; --logo-ombre: var(--papier);
   animation: logo-flotte 2.6s ease-in-out infinite alternate;
 }
 @keyframes logo-flotte { from { transform: translateY(-6px) rotate(-1.4deg); } to { transform: translateY(7px) rotate(1.4deg); } }
@@ -164,12 +164,12 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
 .topbar > * { pointer-events: auto; }
 .topbar__logo {
   justify-self: start; display: grid; place-items: center;
-  padding: 7px 14px 9px; border-radius: 99px;
+  padding: 8px 14px 7px; border-radius: 99px;
   background: var(--papier); border: 2.5px solid var(--encre);
-  color: var(--encre); --logo-bulle: var(--rose);
+  color: var(--encre);
   transition: opacity .4s ease, transform .4s ease;
 }
-.topbar__logo svg { display: block; width: 56px; height: auto; }
+.topbar__logo svg { display: block; width: 80px; height: auto; }
 /* Dans le hall, le grand logo est déjà là : on cache le petit. */
 .galerie body[data-zone="hall"] .topbar__logo, .simple body[data-zone="hall"] .topbar__logo { opacity: 0; transform: translateY(-12px); pointer-events: none; }
 
@@ -298,11 +298,11 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
   .menu__mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-.logo { display: block; height: auto; color: var(--encre); --logo-bulle: var(--rose); }
+.logo { display: block; height: auto; color: var(--encre); }
 .hero__bloc { width: min(540px, 43vw); }
 .surtitre { font: 800 12px/1.4 var(--f-texte); letter-spacing: .22em; text-transform: uppercase; }
 .hero__logo { margin: 18px 0 26px; }
-.hero__logo .logo { width: min(400px, 31vw); }
+.hero__logo .logo { width: min(520px, 41vw); }
 .accroche { font: 600 clamp(28px, 3.1vw, 46px)/1.05 var(--f-rond); margin-bottom: 14px; }
 .hero__texte { max-width: 34ch; font-size: clamp(14.5px, 1.2vw, 17px); }
 .hint {
@@ -367,7 +367,7 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
 
 /* en tête : le logo, et à quel temps du repas on en est */
 .etiquette__tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1.5px solid var(--encre); }
-.etiquette__logo { flex: none; width: 72px; height: auto; color: var(--encre); --logo-bulle: var(--rose); }
+.etiquette__logo { flex: none; width: 96px; height: auto; color: var(--encre); }
 .etiquette__num { font: 600 11.5px/1 var(--f-texte); text-align: right; }
 .etiquette__num b { margin-right: 1px; font: 900 22px/.8 var(--f-titre); }
 .etiquette__titre { margin: 16px 0 5px; font: 900 clamp(25px, 2.1vw, 30px)/1.02 var(--f-titre); letter-spacing: -.02em; }
@@ -503,21 +503,25 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
 
 /* Textes des étiquettes (SVG) */
 .bouteille, .pack { font-family: var(--f-texte); }
-.bt-num { font: 900 112px var(--f-titre); }
-.bt-temps { font: 900 25px var(--f-titre); letter-spacing: .5px; }
-.bt-nom { font: 800 20px var(--f-texte); }
-.bt-saveur { font: 400 15px var(--f-texte); letter-spacing: .3px; opacity: .82; }
-.bt-saveur--petit { font-size: 10px; opacity: .65; }
-.bt-citation { font: 600 9.6px var(--f-rond); opacity: .6; }
-.t-vert-encre .bt-saveur { font: 600 14px var(--f-rond); opacity: 1; }
-.t-vert-encre .bt-citation { opacity: .95; }
-.bt-bas { font: 600 7.4px var(--f-texte); letter-spacing: 1.6px; opacity: .6; }
+.bt-num { font: 900 104px var(--f-titre); }
+.bt-temps { font: 700 25px var(--f-titre); letter-spacing: -.2px; }
+.bt-nom { font: 600 16.5px var(--f-titre); }
+.bt-saveur { font: 500 13.5px var(--f-titre); opacity: .82; }
+.bt-saveur--petit { font-size: 10.8px; opacity: .72; }
+.bt-accord { font: 500 10.2px var(--f-titre); opacity: .6; }
+.bt-bulle { font: 500 9px var(--f-titre); opacity: .68; }
+.bt-bas { font: 500 6.2px var(--f-titre); opacity: .5; }
+/* étiquette foncée (la verte) : les textes clairs sont plus gras, sinon ils maigrissent à l'œil */
+.bt-clair .bt-saveur { font-weight: 700; opacity: 1; }
+.bt-clair .bt-accord, .bt-clair .bt-bulle { font-weight: 700; opacity: .96; }
+.bt-clair .bt-bas { font-weight: 600; opacity: .85; }
 .reflet { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .85; }
-.pk-sur { font: 800 9.4px var(--f-texte); letter-spacing: 2.4px; }
-.pk-accroche { font: 600 18.5px var(--f-rond); }
-.pk-petit { font: 600 7.7px var(--f-rond); }
+.pk-sur { font: 700 10.5px var(--f-titre); }
+.pk-accroche { font: 700 21.5px var(--f-titre); letter-spacing: -.5px; }
+.pk-petit { font: 600 8.6px var(--f-titre); }
 .pk-num { font: 900 28px var(--f-titre); }
-.pk-sticker { font: 800 9.6px var(--f-texte); }
+.pk-zero { font: 700 21px var(--f-titre); }
+.pk-sticker { font: 500 10.5px var(--f-titre); }
 
 /* Bulles qui montent autour des œuvres */
 /* (--pose = le point de départ de la bulle dans la salle, posé par galerie.js : elle monte à partir de là) */
@@ -602,7 +606,7 @@ html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open])
   .hero { align-items: stretch; }
   .hero__bloc { width: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; align-items: center; text-align: center; }
   .hero__logo { margin: 10px 0 0; }
-  .hero__logo .logo { width: min(200px, 50vw); }
+  .hero__logo .logo { width: min(270px, 68vw); }
   .surtitre { font-size: 10.5px; }
   .accroche { font-size: 27px; margin-bottom: 8px; }
   .hero__texte { font-size: 13.5px; max-width: 32ch; margin-inline: auto; }

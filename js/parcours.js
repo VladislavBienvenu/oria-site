@@ -36,8 +36,8 @@
   const salles = $$('.stop.salle').map(el => ({
     el,
     num: el.dataset.num, temps: el.dataset.temps, nom: el.dataset.nom || '',
-    saveur: el.dataset.saveur.split('|'), citation: el.dataset.citation.split('|'),
-    bulle: el.dataset.bulle, cote: el.dataset.cote, theme: theme(el),
+    saveur: el.dataset.saveur.split('|'), accord: el.dataset.accord.split('|'),
+    bulle: el.dataset.bulle, niveau: +el.dataset.niveau, cote: el.dataset.cote, theme: theme(el),
     univers: el.dataset.univers || '',
   }));
   const geo = O.construire(world, {
