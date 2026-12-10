@@ -11,6 +11,8 @@
      <arrêt>-portrait.webp                     écran très en hauteur (téléphone)
      partage.jpg                               l'aperçu du lien quand on partage le site (1200 × 630,
                                                en JPEG : c'est ce que tous les réseaux savent lire)
+   Et dans js/concours-photos.js : où sont les O du jeu concours sur chaque photo (la vue
+   simple les pose au même endroit ; voir js/concours.js).
 
    À RELANCER chaque fois que le décor d'une salle change, sinon la vue simple montre
    l'ancien décor.
@@ -56,7 +58,11 @@ const convertir = (png, largeur, hauteur, qualite, format = 'image/webp') => ate
   return toile.toDataURL(f, q).split(',')[1];
 }, [png.toString('base64'), largeur, hauteur, qualite, format]);
 
+// les O du jeu concours, cadrage par cadrage : { large: { taille: [1600, 900], o: { id: [x, y, largeur, angle] } }, … }
+const reperes = {};
+
 for (const f of FORMATS) {
+  reperes[f.nom] = { taille: [f.vue.width, f.vue.height], o: {} };
   const ctx = await nav.newContext({ viewport: f.vue, screen: f.vue, deviceScaleFactor: f.densite });
   const page = await ctx.newPage();
   // « ?net » : même sur écran étroit, le décor est peint à pleine finesse (voir FIN dans js/galerie.js).
@@ -68,7 +74,8 @@ for (const f of FORMATS) {
   await page.waitForFunction(() => Oria.chantier.avancement() === 1 && Oria.chantier.reste() === 0 && !document.getElementById('chargement'), null, { timeout: 120000 });
   await page.evaluate(() => document.fonts.ready);
   // on ne garde que le décor : ni cartels, ni barre du haut
-  await page.addStyleTag({ content: '.stop, .topbar, #diag { visibility: hidden !important; }' });
+  // (ni les O du jeu concours : en vue simple, js/concours.js les pose par-dessus la photo)
+  await page.addStyleTag({ content: '.stop, .topbar, #diag, .o-cache { visibility: hidden !important; }' });
   const arrets = await page.evaluate(() => Oria.debug.arrets.map(a => a.el.id));
   for (let i = 0; i < arrets.length; i++) {
     await page.evaluate(k => {
@@ -86,6 +93,8 @@ for (const f of FORMATS) {
       requestAnimationFrame(() => requestAnimationFrame(fini));
     }));
     const png = await page.screenshot({ type: 'png' });
+    // où sont, sur cette photo, les O cachés dans cette salle (ils y sont, mais invisibles)
+    Object.assign(reperes[f.nom].o, await page.evaluate(id => window.Oria.concours ? Oria.concours.reperes(id) : {}, arrets[i]));
     for (const [suffixe, largeur, qualite] of f.sorties) {
       const hauteur = Math.round(largeur * f.vue.height / f.vue.width);
       const webp = Buffer.from(await convertir(png, largeur, hauteur, qualite), 'base64');
@@ -103,3 +112,19 @@ for (const f of FORMATS) {
   await ctx.close();
 }
 await nav.close();
+
+// js/concours-photos.js : une ligne par O, pour qu'un changement se lise bien dans git
+const lignes = Object.entries(reperes).map(([nom, r]) => `  ${nom}: { taille: [${r.taille.join(', ')}], o: {\n` +
+  Object.entries(r.o).map(([id, v]) => `    '${id}': [${v.join(', ')}],`).join('\n') + '\n  } },');
+writeFileSync(fileURLToPath(new URL('../js/concours-photos.js', import.meta.url)), `/* ==========================================================================
+   ORIA — concours-photos.js
+   ÉCRIT PAR outils/photos.mjs : ne pas modifier à la main, relancer l'outil.
+   Où sont les O du jeu concours sur les photos de la vue simple, cadrage par cadrage :
+   taille = la fenêtre photographiée ; pour chaque O, [centre x, centre y, largeur] en
+   fraction de la photo, et son angle en degrés. js/concours.js s'en sert pour les poser.
+   ========================================================================== */
+(window.Oria = window.Oria || {}).concoursPhotos = {
+${lignes.join('\n')}
+};
+`);
+console.log('js/concours-photos.js'.padEnd(28) + 'repères des O du jeu concours');

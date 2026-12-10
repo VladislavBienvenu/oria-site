@@ -87,6 +87,7 @@
       (o.rx ? ` rotateX(${o.rx}deg)` : '') +
       (k !== 1 ? ` scale(${1 / k})` : '');
   }
+  O.placer = place;      // (le jeu concours, js/concours.js, s'en sert pour poser ses O dans le décor)
 
   /* Une grande surface (mur, sol, plafond) = un <canvas> peint une fois puis étiré
      aux dimensions voulues. Pourquoi : un <div> de 2600 px avec un dégradé oblige

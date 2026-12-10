@@ -40,9 +40,9 @@
     bulle: el.dataset.bulle, niveau: +el.dataset.niveau, cote: el.dataset.cote, theme: theme(el),
     univers: el.dataset.univers || '',
   }));
-  const geo = O.construire(world, {
+  const geo = O.geo = O.construire(world, {
     hall: theme(elHero), rose: theme(elPack), salles, pack: { cote: elPack.dataset.cote },
-  });
+  });      // (O.geo : le jeu concours, js/concours.js, y pose ses O)
 
   /* ---------- 2. Les arrêts de la visite ----------
      pause  = durée de l'arrêt, en hauteurs d'écran de scroll

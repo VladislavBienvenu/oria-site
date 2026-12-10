@@ -289,6 +289,10 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
   text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px;
 }
 .menu__petit:hover, .menu__petit[aria-current="page"] { text-decoration-color: var(--rose); text-decoration-thickness: 4px; }
+/* deux petits liens l'un sur l'autre (le règlement du jeu concours, les mentions légales) */
+.menu__petits { display: flex; flex-direction: column; align-items: flex-end; }
+.menu__petits .menu__petit { margin-bottom: 0; }
+.menu__petits .menu__petit:last-child { margin-bottom: -12px; }
 /* Menu ouvert : l'étiquette de la salle s'efface derrière lui, pour ne pas voir deux étiquettes
    l'une sur l'autre. (:has n'existe pas dans les vieux navigateurs : ils gardent juste les deux.) */
 html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open]):not(.galerie) .stop > .cartel { opacity: .16; }

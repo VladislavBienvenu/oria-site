@@ -1,0 +1,272 @@
+/* ==========================================================================
+   ORIA — le jeu concours « La chasse aux O » (js/concours.js)
+   Une feuille à part : après le jeu, on l'enlève d'un bloc avec ses trois scripts
+   (js/concours-reglages.js, js/concours-photos.js, js/concours.js) et reglement.html.
+   Elle reprend la DA des vidéos TikTok qui annoncent le jeu : des « stickers » à
+   bord encre et ombre dure, les quatre couleurs des bouteilles, Montserrat 900 et Fredoka.
+   1. Le compteur et la bulle d'aide     4. L'écran du jeu
+   2. Les O cachés                       5. La barre du haut, avec le compteur
+   3. L'effet quand on en ramasse un     6. La page du règlement (reglement.html)
+   ========================================================================== */
+:root {
+  /* les quatre bouteilles (les couleurs des étiquettes, plus vives que les murs des salles) */
+  --o-jaune: #FDCE30;
+  --o-vert: #3FB36A;
+  --o-lavande: #CDA0F5;
+  --o-corail: #FB6F56;
+  --o-ombre-dure: 3px 3px 0 var(--encre);
+}
+
+/* ---------- 1. Le compteur (dans la barre du haut) ---------- */
+.o-compteur {
+  position: relative; display: inline-flex; align-items: center; gap: 7px;
+  height: 43px; padding: 0 15px 0 11px; margin: 0;
+  background: var(--papier); color: var(--encre);
+  border: 2.5px solid var(--encre); border-radius: 99px;
+  box-shadow: var(--o-ombre-dure);
+  font: 900 15px/1 var(--f-titre); letter-spacing: -.01em; white-space: nowrap;
+  cursor: pointer; transition: transform .2s ease, background .2s ease;
+}
+.o-compteur[hidden] { display: none; }
+.o-compteur:hover { transform: translateY(-2px); background: var(--o-jaune); }
+.o-compteur__o { width: 29px; height: auto; flex: none; color: var(--encre); --o-ombre: var(--o-jaune); }
+.o-compteur__score b { font-size: 19px; }
+.o-compteur__score > span { opacity: .7; }
+/* un O de plus : le compteur saute et s'allume en jaune */
+.o-compteur--plus { animation: o-plus .6s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes o-plus { 0% { transform: scale(1); background: var(--o-jaune); } 35% { transform: scale(1.22) rotate(-4deg); background: var(--o-jaune); } 100% { transform: none; } }
+/* les 10 trouvés : le compteur reste en jaune */
+.o-compteur--fini { background: var(--o-jaune); }
+.calme .o-compteur--plus { animation: none; }
+@media (prefers-reduced-motion: reduce) { .o-compteur--plus { animation: none; } }
+
+/* La bulle d'aide, sous le compteur, à la première visite */
+.topbar__droite { position: relative; }
+.o-aide {
+  position: absolute; top: calc(100% + 14px); right: 0; z-index: 6;
+  width: min(250px, calc(100vw - 24px)); padding: 12px 15px;
+  background: var(--o-jaune); color: var(--encre);
+  border: 2.5px solid var(--encre); border-radius: 16px; box-shadow: var(--o-ombre-dure);
+  font: 600 15px/1.3 var(--f-rond); cursor: pointer;
+  animation: o-aide-arrive .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.o-aide[hidden] { display: none; }
+.o-aide b { font-weight: 700; }
+/* la pointe de la bulle, vers le compteur */
+.o-aide::before {
+  content: ""; position: absolute; top: -9px; width: 14px; height: 14px; right: var(--pointe, 200px);
+  background: inherit; border: inherit; border-width: 2.5px 0 0 2.5px; border-radius: 3px 0 0 0;
+  transform: rotate(45deg);
+}
+.o-aide.est-partie { animation: o-aide-part .35s ease forwards; }
+@keyframes o-aide-arrive { from { opacity: 0; transform: translateY(-10px) scale(.9); } }
+@keyframes o-aide-part { to { opacity: 0; transform: translateY(-8px) scale(.95); } }
+.calme .o-aide, .calme .o-aide.est-partie { animation: none; }
+
+/* ---------- 2. Les O cachés ---------- */
+/* dans la galerie : une image posée dans le décor (js/concours.js la peint, galerie.js la place).
+   Le navigateur ne sait pas toujours qu'on la survole (décor 3D) : c'est concours.js qui le
+   calcule et qui pose .o-survol sur la page, pour la main de la souris. */
+.o-survol .scene, .o-survol .stop.is-active > * { cursor: pointer; }
+/* ?o-voir dans l'adresse : on entoure les cachettes, pour les vérifier */
+.o-voir .o-cache { outline: 6px solid #FF00B4; outline-offset: 4px; }
+
+/* en vue simple : un bouton posé sur la photo de la salle, à la taille du O sur la photo
+   (--taille, calculée par concours.js), avec au moins 44 px de zone à toucher */
+html:not(.galerie) .stop > .o-cache--simple {
+  position: absolute; z-index: 1; display: grid; place-items: center;
+  width: max(44px, calc(var(--taille, 32px) + 8px)); aspect-ratio: 1; padding: 0; margin: 0;
+  background: none; border: 0; border-radius: 50%; cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--tourne, 0deg));
+}
+html:not(.galerie) .stop > .o-cache--simple[hidden] { display: none; }
+.o-cache--simple svg { display: block; width: var(--taille, 32px); height: auto; }
+.o-cache--simple:focus-visible { outline: 3px solid var(--encre); outline-offset: 0; }
+
+/* ---------- 3. L'effet quand on en ramasse un ----------
+   Un calque par-dessus toute la page, qui laisse passer les clics. Le O du décor y est
+   remplacé par un double qui saute, prend les couleurs du logo et file vers le compteur. */
+.o-effets { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
+.o-double { position: absolute; transform: translate(-50%, -50%); transition: color .25s ease; }
+.o-double svg { display: block; width: 100%; height: auto; overflow: visible; }
+.o-double--logo { color: var(--encre) !important; --o-ombre: var(--o-jaune) !important; }
+.o-etincelle { position: absolute; display: block; transform: translate(-50%, -50%); color: var(--c); }
+.o-etincelle svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: var(--encre); stroke-width: 1.6; paint-order: stroke; overflow: visible; }
+.o-etincelle--bulle { border-radius: 50%; background: var(--c); border: 2px solid var(--encre); }
+
+/* ---------- 4. L'écran du jeu ----------
+   Un <dialog> : le navigateur le pose au-dessus de tout, assombrit le reste et le ferme avec
+   Échap. Il a la forme des étiquettes du site (le papier, la bande aux quatre couleurs, les
+   filets), avec le bord encre et l'ombre dure des stickers des vidéos. */
+.o-modal, .o-modal body { overflow: hidden; }      /* pendant qu'il est ouvert, la galerie derrière ne défile pas */
+.o-jeu {
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+  padding: 0; overflow: auto; overscroll-behavior: contain;
+  color: var(--encre); border: 2.5px solid var(--encre); border-radius: 22px;
+  background:
+    linear-gradient(90deg, rgba(43, 39, 98, .06), rgba(43, 39, 98, 0) 16%, rgba(255, 255, 255, .55) 46%, rgba(43, 39, 98, 0) 80%, rgba(43, 39, 98, .08)),
+    var(--papier);
+  box-shadow: 7px 7px 0 var(--encre);
+}
+.o-jeu[open] { animation: o-jeu-arrive .42s cubic-bezier(.25, 1.4, .45, 1); }
+@keyframes o-jeu-arrive { from { opacity: 0; transform: translateY(24px) rotate(-2deg) scale(.95); } }
+.calme .o-jeu[open] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .o-jeu[open] { animation: none; } }
+.o-jeu::backdrop { background: rgba(43, 39, 98, .55); }
+/* la bande du haut : les quatre couleurs des quatre bulles */
+.o-jeu::before {
+  content: ""; display: block; height: 14px;
+  background: linear-gradient(90deg, var(--o-jaune) 0 25%, var(--o-vert) 25% 50%, var(--o-lavande) 50% 75%, var(--o-corail) 75%);
+  border-bottom: 2.5px solid var(--encre);
+}
+.o-jeu__corps { position: relative; padding: 20px 24px 22px; }
+.o-jeu__page[hidden] { display: none; }
+.o-jeu__fermer {
+  position: absolute; top: 12px; right: 12px; z-index: 1;
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  background: var(--papier); color: var(--encre); border: 2.5px solid var(--encre); border-radius: 50%; cursor: pointer;
+}
+.o-jeu__fermer svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
+.o-jeu__fermer:hover { background: var(--encre); color: var(--creme); }
+.o-jeu .etiquette__tete { margin-right: 50px; }
+
+.o-jeu__haut { display: flex; align-items: center; gap: 14px; margin: 16px 0 4px; }
+.o-jeu__score {
+  display: flex; align-items: center; gap: 6px; flex: none;
+  padding: 8px 13px 8px 10px; background: var(--o-jaune);
+  border: 2.5px solid var(--encre); border-radius: 16px; box-shadow: var(--o-ombre-dure);
+  font: 900 18px/1 var(--f-titre); transform: rotate(-3deg);
+}
+.o-jeu__score svg { width: 34px; height: auto; color: var(--encre); --o-ombre: var(--papier); }
+.o-jeu__score b { font-size: 26px; }
+.o-jeu__titre { font: 900 clamp(26px, 7vw, 31px)/1.02 var(--f-titre); letter-spacing: -.02em; }
+.o-jeu__texte { margin: 12px 0 14px; font-size: 14px; line-height: 1.5; }
+
+/* où il en reste : une ligne par salle, un rond par O (plein quand il est trouvé) */
+.o-jeu__salles {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; list-style: none;
+}
+.o-jeu__salles li {
+  display: flex; flex-direction: column; gap: 6px; padding: 8px 10px;
+  border: 1.5px solid var(--encre); border-radius: 12px;
+  font: 600 10.5px/1.2 var(--f-texte); letter-spacing: .06em; text-transform: uppercase;
+}
+.o-jeu__salles li.est-fini { background: var(--c); color: var(--sur); }
+.o-jeu__salles li.t-creme.est-fini { background: var(--encre); color: var(--creme); }
+.o-jeu__points { display: flex; gap: 5px; }
+.o-jeu__points i { width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; }
+.o-jeu__points i.est-vu { background: currentColor; }
+
+.o-jeu__lots { padding: 10px 0; border-top: 1.5px solid var(--encre); border-bottom: 1.5px solid var(--encre); font: 500 15px/1.35 var(--f-rond); }
+.o-jeu__lots b { display: block; font: 900 19px/1.1 var(--f-titre); letter-spacing: -.01em; }
+.o-jeu__lots--grand b { font-size: 22px; }
+.o-jeu__boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 16px; }
+.o-jeu__lien, .o-jeu__mention a {
+  color: var(--encre); font: 800 13px/1 var(--f-texte);
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px;
+}
+.o-jeu__lien { display: inline-flex; align-items: center; min-height: 44px; }
+.o-jeu__lien:hover, .o-jeu__mention a:hover { text-decoration-color: var(--rose); text-decoration-thickness: 4px; }
+.o-jeu__mention { margin-top: 12px; font-size: 11.5px; line-height: 1.4; }
+.o-jeu__mention a { font-size: 11.5px; }
+
+/* la victoire : un macaron « 10/10 », comme celui de la dernière étiquette */
+.o-jeu__macaron {
+  display: grid; place-items: center; width: 112px; height: 112px; margin: 2px 0 14px;
+  background: var(--o-jaune); border: 2.5px solid var(--encre); border-radius: 50%; box-shadow: var(--o-ombre-dure);
+  font: 900 31px/1 var(--f-titre); letter-spacing: -.03em; text-align: center; transform: rotate(-8deg);
+}
+.o-jeu__macaron--merci { background: var(--o-vert); color: var(--papier); font-size: 19px; line-height: 1.05; }
+
+/* selon les dates du jeu (data-concours-etat, posé sur <html> par js/concours-reglages.js) */
+.o-jeu__etat { display: none; margin-top: 14px; padding: 12px 14px; background: var(--creme); border-radius: 12px; font: 600 14.5px/1.35 var(--f-rond); }
+[data-concours-etat="a-venir"] .o-jeu__etat--a-venir, [data-concours-etat="termine"] .o-jeu__etat--termine { display: block; }
+[data-concours-etat="a-venir"] .o-jeu__formulaire, [data-concours-etat="termine"] .o-jeu__formulaire { display: none; }
+
+/* le formulaire (factice : voir js/concours.js) */
+.o-jeu__formulaire { margin-top: 14px; }
+.o-jeu__champ { margin-bottom: 11px; }
+.o-jeu__champ label { display: block; margin-bottom: 5px; font: 800 12.5px/1.2 var(--f-texte); }
+.o-jeu__champ label span { font-weight: 600; opacity: .75; }
+.o-jeu__champ input {
+  display: block; width: 100%; min-height: 46px; padding: 10px 14px;
+  background: #fff; color: var(--encre); border: 2px solid var(--encre); border-radius: 12px;
+  font: 500 16px/1.2 var(--f-texte);        /* 16 px : en dessous, l'iPhone zoome sur le champ */
+}
+.o-jeu__champ input:focus-visible { outline: 3px solid var(--o-lavande); outline-offset: 1px; }
+.o-jeu__case { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; margin: 4px 0 12px; font-size: 13px; line-height: 1.4; }
+.o-jeu__case input { width: 22px; height: 22px; margin: 0; accent-color: var(--encre); }
+.o-jeu__case a { color: var(--encre); font-weight: 800; }
+.o-jeu__erreur { margin-bottom: 10px; padding: 8px 12px; background: #FFE1DA; border: 1.5px solid var(--o-corail); border-radius: 10px; font: 700 13px/1.3 var(--f-texte); }
+.o-jeu__erreur[hidden] { display: none; }
+.o-jeu__envoyer { width: 100%; padding: 15px 22px; font-size: 15px; }
+.o-jeu__demo { margin-top: 10px; font-size: 11.5px; line-height: 1.4; opacity: .8; }
+
+/* ---------- 5. La barre du haut, avec le compteur ----------
+   Le compteur prend la place de deux choses déjà retirées ailleurs quand l'écran rétrécit :
+   - « Où le trouver » sous 900 px de large (il reste dans le menu, sur l'étiquette du pack et à la fin) ;
+   - le petit logo sous 500 px (style.css le retire déjà sous 400 : le premier rond du plan ramène à l'entrée). */
+@media (max-width: 900px) { .o-jeu-actif .btn--bar { display: none; } }
+@media (max-width: 500px) { .o-jeu-actif .topbar__logo { display: none; } }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .o-compteur { height: 40px; gap: 5px; padding: 0 11px 0 8px; font-size: 13px; }
+  .o-compteur__o { width: 25px; }
+  .o-compteur__score b { font-size: 17px; }
+  .o-aide { --pointe: 66px; top: calc(100% + 12px); }
+}
+/* tout petit téléphone : le compteur se resserre encore */
+@media (max-width: 380px) {
+  .o-compteur { gap: 3px; padding: 0 8px 0 6px; box-shadow: 2px 2px 0 var(--encre); }
+  .o-compteur__o { width: 21px; }
+  .o-compteur__score b { font-size: 16px; }
+  .o-compteur__score > span { font-size: 11px; }
+}
+/* 320 px de large (les plus petits téléphones) : le plan et le compteur se serrent, sinon le
+   bouton du menu sortirait de l'écran */
+@media (max-width: 359px) {
+  .o-jeu-actif .topbar { gap: 4px; }
+  .o-jeu-actif .topbar__droite { gap: 6px; }
+  .o-jeu-actif .plan { gap: 1px; padding: 3px; }
+  .o-jeu-actif .plan__pt { min-width: 24px; padding: 0 3px; }
+  .o-compteur { gap: 2px; padding: 0 6px 0 5px; }
+  .o-compteur__o { width: 19px; }
+}
+
+/* ---------- 6. La page du règlement (reglement.html) ----------
+   En haut, « l'essentiel » en une étiquette : le même cadre que l'écran du jeu (bande aux
+   quatre couleurs, bord encre, ombre dure), quatre cases et les dates. */
+.reglement__cle {
+  max-width: 760px; margin: 0 0 22px; overflow: hidden;
+  border: 2.5px solid var(--encre); border-radius: 22px; background: var(--papier);
+  box-shadow: 7px 7px 0 var(--encre);
+}
+.reglement__cle::before {
+  content: ""; display: block; height: 14px;
+  background: linear-gradient(90deg, var(--o-jaune) 0 25%, var(--o-vert) 25% 50%, var(--o-lavande) 50% 75%, var(--o-corail) 75%);
+  border-bottom: 2.5px solid var(--encre);
+}
+.reglement__cle ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.reglement__cle li { padding: 16px 16px 18px; font: 500 15px/1.35 var(--f-rond); }
+.reglement__cle li + li { border-left: 2.5px solid var(--encre); }
+.reglement__cle li b { display: block; margin-bottom: 4px; font: 900 clamp(20px, 2.2vw, 26px)/1.05 var(--f-titre); letter-spacing: -.01em; }
+.reglement__dates {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px 14px;
+  border-top: 2.5px solid var(--encre); font: 600 16px/1.4 var(--f-rond);
+}
+.reglement__dates svg { flex: none; width: 34px; height: auto; color: var(--encre); --o-ombre: var(--o-jaune); }
+/* la fin de phrase qui dit où en est le jeu (js/concours-reglages.js pose data-concours-etat sur <html>) */
+.reglement__etat { display: none; }
+[data-concours-etat="a-venir"] .reglement__etat--a-venir,
+[data-concours-etat="en-cours"] .reglement__etat--en-cours,
+[data-concours-etat="termine"] .reglement__etat--termine { display: inline; }
+/* la note « projet d'étude » : en pointillés, comme un bon à découper */
+.reglement__etude {
+  max-width: 760px; margin: 0 0 clamp(28px, 4vw, 44px); padding: 12px 16px;
+  border: 2px dashed var(--encre); border-radius: 14px;
+  font: 400 14.5px/1.5 var(--f-texte);
+}
+@media (max-width: 700px) {
+  .reglement__cle ul { grid-template-columns: 1fr 1fr; }
+  .reglement__cle li:nth-child(3) { border-left: 0; }
+  .reglement__cle li:nth-child(n + 3) { border-top: 2.5px solid var(--encre); }
+}
