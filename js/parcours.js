@@ -24,7 +24,7 @@
   const world = $('#world'), lens = $('#lens'), piste = $('#piste');
   const ETROIT = matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)');   // même condition que le CSS
   // galerie calme : rien ne bouge tout seul (voir index.html). On le relit à chaque fois :
-  // le bouton « Affichage » peut passer de la galerie animée à la calme en cours de visite.
+  // le réglage « Affichage » du menu peut passer de la galerie animée à la calme en cours de visite.
   const estCalme = () => O.affichage.vue === 'calme';
 
   /* ---------- 1. Lire les contenus dans le HTML et construire le décor ---------- */
@@ -305,7 +305,7 @@
      - si c'est parce que la machine ne suit pas : la date, dans la mémoire du navigateur.
        Pendant une semaine, il aura la vue simple dès l'arrivée, au lieu de revivre à chaque
        visite dix secondes de galerie saccadée. Et s'il avait choisi la galerie lui-même, on
-       oublie ce choix : elle a eu sa chance (il peut la redemander avec le bouton « Affichage ») ;
+       oublie ce choix : elle a eu sa chance (il peut la redemander avec le réglage « Affichage » du menu) ;
      - devant quel arrêt on était, pour rouvrir la page au même endroit. */
   let replie = false;
   function replier(pourquoi) {
@@ -475,7 +475,7 @@
      index.html, « history.scrollRestoration = 'manual' » empêche le navigateur de remettre la
      page là où on l'avait laissée. Seule exception : un lien direct vers une salle
      (ex. index.html#salle-3), la première fois qu'on l'ouvre ; si on recharge, retour à l'entrée.
-     Autre exception : on vient de changer de vue avec le bouton « Affichage » (js/affichage.js a
+     Autre exception : on vient de changer de vue avec le réglage « Affichage » (js/affichage.js a
      noté devant quel arrêt on était) : on rouvre la galerie au même endroit. */
   const navigation = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   const recharge = !!navigation && navigation.type === 'reload';

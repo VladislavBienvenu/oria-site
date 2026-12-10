@@ -1,7 +1,7 @@
 /* ==========================================================================
    ORIA — affichage.js
-   Le réglage « Affichage » (le bouton de la barre du haut, et les trois mêmes choix dans
-   le menu), et le peu de script dont la vue simple a besoin.
+   Le réglage « Affichage » du menu (les trois cases Animée / Calme / Simple), et le peu de
+   script dont la vue simple a besoin.
 
    Le site a trois façons de se montrer (c'est index.html qui choisit celle de départ,
    avant le premier affichage : voir le script en haut de la page) :
@@ -19,16 +19,13 @@
 (function () {
   'use strict';
   const O = window.Oria, A = O && O.affichage;
-  const reglage = document.getElementById('reglage');
-  if (!A || !reglage) return;
-  const racine = document.documentElement;
-  const bouton = document.getElementById('reglage-bouton'), panneau = document.getElementById('reglage-panneau');
-  const note = document.getElementById('reglage-note');
-  // Les choix : ceux du panneau « Affichage » de la barre, et ceux du menu. Tout bouton qui
-  // porte data-vue="…" en est un, où qu'il soit : c'est ce qui évite d'écrire le code deux fois.
   const menu = document.getElementById('menu-site');
+  if (!A || !menu) return;
+  const racine = document.documentElement;
+  const bouton = menu.querySelector('summary');      // le bouton du menu : c'est lui qui porte la pastille
+  const dit = document.getElementById('menu-vue-dit'), note = document.getElementById('menu-note');
+  // Les choix : tout bouton qui porte data-vue="…".
   const choix = Array.from(document.querySelectorAll('button[data-vue]'));
-  const notesAilleurs = Array.from(document.querySelectorAll('[data-note-affichage]'));
   const arrets = Array.from(document.querySelectorAll('.stop'));
   const liensPlan = Array.from(document.querySelectorAll('.plan__pt'));
 
@@ -42,26 +39,14 @@
     } catch (e) { return false; }
   };
 
-  /* ---------- 1. Le panneau : ouvrir, fermer ---------- */
-  function ouvrir(oui) {
-    panneau.hidden = !oui;
-    bouton.setAttribute('aria-expanded', oui ? 'true' : 'false');
-    // la pastille « il y a une information » a fait son travail dès qu'on a ouvert une fois
-    if (oui && bouton.classList.contains('a-note')) {
+  /* ---------- 1. La pastille du bouton ----------
+     (ouvrir et fermer le menu, c'est js/menu.js ; ici on note seulement qu'il a été ouvert) */
+  // la pastille « il y a une information » a fait son travail dès qu'on a ouvert le menu une fois
+  menu.addEventListener('toggle', () => {
+    if (menu.open && bouton.classList.contains('a-note')) {
       bouton.classList.remove('a-note');
       ecrire('localStorage', 'oria-note-lue', A.raison);
     }
-  }
-  bouton.addEventListener('click', () => ouvrir(panneau.hidden));
-  // Échap ferme et rend le focus au bouton ; un clic ailleurs ferme ; quitter le panneau au clavier aussi
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !panneau.hidden) { ouvrir(false); bouton.focus(); }
-  });
-  document.addEventListener('pointerdown', e => {
-    if (!panneau.hidden && !reglage.contains(e.target)) ouvrir(false);
-  });
-  reglage.addEventListener('focusout', e => {
-    if (!panneau.hidden && e.relatedTarget && !reglage.contains(e.relatedTarget)) ouvrir(false);
   });
 
   /* ---------- 2. Dire où on en est : la vue en cours, et pourquoi quand elle a été choisie d'office ---------- */
@@ -76,11 +61,14 @@
     let texte = NOTES[A.raison] || '';
     // il a demandé la galerie alors que son navigateur dessine sans carte graphique : on le prévient
     if (!texte && A.vue !== 'simple' && !A.accel) texte = 'Ton navigateur n\'utilise pas la carte graphique : la galerie risque d\'être très lente. Si c\'est le cas, reviens à la vue simple.';
+    // sous les cases : ce que fait la vue en cours (le texte est celui du title="…" de sa case)…
+    const enCours = choix.find(b => b.dataset.vue === A.vue);
+    dit.textContent = enCours ? enCours.title : '';
+    // … et, s'il y en a une, la raison pour laquelle le site a choisi cette vue
     note.textContent = texte;
     note.hidden = !texte;
-    notesAilleurs.forEach(n => { n.textContent = texte; n.hidden = !texte; });      // la même explication, dans le menu
-    // (aria-describedby : le lecteur d'écran lit cette explication après le nom du bouton)
-    if (texte) bouton.setAttribute('aria-describedby', 'reglage-note'); else bouton.removeAttribute('aria-describedby');
+    // (aria-describedby : le lecteur d'écran lit cette explication après le nom du bouton du menu)
+    if (texte) bouton.setAttribute('aria-describedby', 'menu-note'); else bouton.removeAttribute('aria-describedby');
     // une pastille sur le bouton quand on a été mis d'office en vue simple, tant qu'on n'a pas lu pourquoi
     const dOffice = A.vue === 'simple' && !!NOTES[A.raison];
     bouton.classList.toggle('a-note', dOffice && lire('localStorage', 'oria-note-lue') !== A.raison);
@@ -103,8 +91,8 @@
     return ici.id;
   }
 
-  function choisir(vue, auClavier, depuisLeMenu) {
-    if (vue === A.vue) return ouvrir(false);
+  function choisir(vue, auClavier) {
+    if (vue === A.vue) return;
     const garde = ecrire('localStorage', 'oria-affichage', vue) || ecrire('sessionStorage', 'oria-affichage', vue);
     if (vue !== 'simple') {
       // il redemande la galerie : on oublie qu'elle n'avait pas tenu, elle a de nouveau sa chance
@@ -119,8 +107,7 @@
     }
     // galerie <-> vue simple : on recharge la page, devant le même arrêt
     ecrire('sessionStorage', 'oria-reprise', arretCourant());
-    // au clavier : après le rechargement, on rendra le focus au bouton d'où l'on est parti
-    if (auClavier) ecrire('sessionStorage', 'oria-focus', depuisLeMenu ? 'menu' : '1');
+    if (auClavier) ecrire('sessionStorage', 'oria-focus', '1');      // au clavier : on rendra le focus au bouton du menu après le rechargement
     // l'adresse peut contenir ?simple : on l'enlève, sinon c'est elle qui déciderait. Et si
     // la mémoire du navigateur est fermée, c'est au contraire par l'adresse qu'on demande la vue simple.
     try {
@@ -133,14 +120,12 @@
     location.reload();
   }
   // (e.detail vaut 0 quand le « clic » vient du clavier : Entrée ou Espace sur le bouton)
-  choix.forEach(b => b.addEventListener('click', e => choisir(b.dataset.vue, e.detail === 0, !!(menu && menu.contains(b)))));
+  choix.forEach(b => b.addEventListener('click', e => choisir(b.dataset.vue, e.detail === 0)));
   A.choisir = choisir;
 
-  const focusA = lire('sessionStorage', 'oria-focus');
-  if (focusA) {
+  if (lire('sessionStorage', 'oria-focus')) {
     ecrire('sessionStorage', 'oria-focus', null);
-    const ou = focusA === 'menu' && menu ? menu.querySelector('summary') : bouton;
-    ou.focus({ preventScroll: true });
+    bouton.focus({ preventScroll: true });
   }
 
   /* ---------- 4. Le lien d'évitement ----------
