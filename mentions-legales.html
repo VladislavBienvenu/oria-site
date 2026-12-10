@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mentions légales — Oria</title>
+  <meta name="description" content="Oria est une marque fictive créée pour un projet d'étude : qui a fait ce site, où il est hébergé, ce qu'il fait de tes données, et les crédits.">
+  <meta name="theme-color" content="#FDF1E5">
+  <!-- Adresses complètes : si le site change d'adresse, il faut les changer ici (comme dans index.html). -->
+  <link rel="canonical" href="https://vladislavbienvenu.github.io/oria-site/mentions-legales.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Oria">
+  <meta property="og:title" content="Mentions légales — Oria">
+  <meta property="og:description" content="Oria est une marque fictive créée pour un projet d'étude : qui a fait ce site, où il est hébergé, ce qu'il fait de tes données, et les crédits.">
+  <meta property="og:url" content="https://vladislavbienvenu.github.io/oria-site/mentions-legales.html">
+  <meta property="og:image" content="https://vladislavbienvenu.github.io/oria-site/assets/vues/partage.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Le Pack Réveillon Oria : un coffret bleu nuit qui contient quatre bouteilles, sous des fanions de fête.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B2762'/%3E%3Ccircle cx='13' cy='19' r='6' fill='%23F977A7'/%3E%3Ccircle cx='22' cy='10' r='3.5' fill='none' stroke='%23F977A7' stroke-width='2.5'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Montserrat:wght@900&family=Montserrat+Alternates:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <!-- style.css donne les couleurs, les polices, la barre du haut, les boutons et le menu ;
+       pages.css, la mise en page des pages intérieures (dont celle-ci). -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/menu.js" defer></script>
+</head>
+<body class="pv">
+
+  <!-- Le logo et les petits dessins : mêmes tracés que dans index.html (à changer aux deux endroits). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="logo-oria" viewBox="0 0 378 196">
+      <g fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round">
+        <circle cx="54" cy="142" r="39"/>
+        <path d="M145 181 V118 M145 140 C145 115 161 103 186 103"/>
+        <path d="M237 103 V181"/>
+        <circle cx="324" cy="142" r="39"/>
+        <path d="M363 103 V181"/>
+      </g>
+      <g style="fill:var(--logo-bulle, currentColor);stroke:var(--logo-bulle, currentColor)">
+        <circle cx="231" cy="58" r="15" stroke="none"/>
+        <circle cx="258" cy="29" r="10" fill="none" stroke-width="7"/>
+        <circle cx="243" cy="7" r="5.5" stroke="none"/>
+      </g>
+    </symbol>
+    <!-- le code-barres de décor des étiquettes (même dessin que dans index.html) -->
+    <symbol id="code-barres" viewBox="0 0 112 38"><path d="M0 0h2v38H0zM4 0h1v38H4zM7 0h3v38H7zM12 0h1v38h-1zM15 0h2v38h-2zM19 0h4v38h-4zM25 0h1v38h-1zM28 0h2v38h-2zM32 0h1v38h-1zM35 0h3v38h-3zM40 0h2v38h-2zM44 0h1v38h-1zM47 0h4v38h-4zM53 0h1v38h-1zM56 0h2v38h-2zM60 0h3v38h-3zM65 0h1v38h-1zM68 0h2v38h-2zM72 0h1v38h-1zM75 0h4v38h-4zM81 0h2v38h-2zM85 0h1v38h-1zM88 0h3v38h-3zM93 0h1v38h-1zM96 0h2v38h-2zM100 0h4v38h-4zM106 0h1v38h-1zM109 0h3v38h-3z"/></symbol>
+  </svg>
+
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="topbar">
+    <!-- Les liens nomment le fichier (index.html) et pas le dossier (./) : ouverte depuis le
+         disque, sans serveur, la page ouvrirait sinon le dossier au lieu de la galerie. -->
+    <a class="topbar__logo" href="index.html" aria-label="Oria — retour à la galerie">
+      <svg viewBox="0 0 378 196"><use href="#logo-oria"/></svg>
+    </a>
+    <div class="topbar__droite">
+      <a class="btn btn--bar" href="index.html"><span aria-hidden="true">←&nbsp;</span>La galerie</a>
+      <!-- Le menu du site : un <details>, que le navigateur sait ouvrir et fermer tout seul, même
+           sans JavaScript (js/menu.js ajoute Échap et le clic à côté). Le même bloc est recopié
+           dans chaque page : pour ajouter une page, il faut l'ajouter dans les cinq fichiers. -->
+      <details class="menu" id="menu-site">
+        <summary class="menu__bouton">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g class="menu__traits"><path d="M4 6.5h16M4 12h9M4 17.5h16"/><circle class="menu__bulle" cx="17.4" cy="12" r="2.3"/></g><path class="menu__croix" d="M6 6l12 12M18 6 6 18"/></svg>
+          <span class="menu__mot">Menu</span>
+        </summary>
+        <nav class="menu__panneau" aria-label="Menu du site">
+          <div class="menu__corps">
+            <p class="etiquette__tete">
+              <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+              <span class="etiquette__num" aria-hidden="true">le menu</span>
+            </p>
+            <ul class="menu__liste">
+              <li><a class="menu__lien" href="index.html"><b>La galerie</b><span>La visite, salle par salle</span></a></li>
+              <li><a class="menu__lien" href="ou-trouver.html"><b>Où nous trouver</b><span>Onze magasins autour de Caen</span></a></li>
+              <li><a class="menu__lien" href="notre-histoire.html"><b>Notre histoire</b><span>D'où viennent les quatre bulles</span></a></li>
+              <li><a class="menu__lien" href="nous-suivre.html"><b>Nous suivre, nous écrire</b><span>Les réseaux, et un mot pour nous</span></a></li>
+            </ul>
+            <div class="menu__pied">
+              <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+              <a class="menu__petit" href="mentions-legales.html" aria-current="page">Mentions légales</a>
+            </div>
+          </div>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="contenu" class="pv__page" tabindex="-1">
+
+    <!-- ============ Le titre ============ -->
+    <header class="pv__tete">
+      <p class="surtitre">Édition Noël 2026 · Les petites lignes</p>
+      <h1 class="pv__titre">Mentions légales</h1>
+      <p class="pv__chapo">Ce qu'il faut savoir sur ce site&nbsp;: qui l'a fait, où il est hébergé, et ce qu'il fait (ou plutôt ne fait pas) de tes données.</p>
+    </header>
+
+    <div class="legal pv__texte">
+      <section aria-labelledby="l-projet">
+        <h2 class="pv__h2" id="l-projet">Un projet d'étude</h2>
+        <p>Oria est une marque fictive, imaginée et dessinée dans le cadre d'un projet d'étude. La boisson n'existe pas et n'est pas commercialisée.</p>
+        <ul>
+          <li>Les magasins de la page «&nbsp;Où nous trouver&nbsp;» existent, avec leurs vraies adresses et leurs horaires habituels, mais ils ne vendent pas Oria.</li>
+          <li>Les comptes Instagram, TikTok et Facebook et l'adresse bonjour@oria.example sont fictifs.</li>
+          <li>Ce site ne vend rien et ne prend aucune commande.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="l-editeur">
+        <h2 class="pv__h2" id="l-editeur">Éditeur et hébergeur</h2>
+        <p>Site réalisé par un étudiant, à titre non professionnel, dans le cadre de sa formation.</p>
+        <p>Hébergement&nbsp;: GitHub Pages, un service de GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
+      </section>
+
+      <section aria-labelledby="l-donnees">
+        <h2 class="pv__h2" id="l-donnees">Tes données</h2>
+        <p>Ce site ne pose aucun cookie, ne mesure pas son audience et ne contient aucun traceur publicitaire.</p>
+        <ul>
+          <li>Ton choix d'affichage dans la galerie (animée, calme ou vue simple) est gardé dans ton navigateur, sur ton appareil. Il n'est envoyé nulle part.</li>
+          <li>Le formulaire de contact ne transmet rien au site&nbsp;: il prépare un mail dans ta propre appli mail, et c'est toi qui choisis de l'envoyer.</li>
+          <li>Pour s'afficher, les pages chargent des fichiers chez d'autres services, qui voient alors ton adresse IP comme n'importe quel site&nbsp;: les polices chez Google Fonts et, sur la page «&nbsp;Où nous trouver&nbsp;», le fond de carte chez OpenStreetMap et la bibliothèque Leaflet chez unpkg.</li>
+          <li>Les liens «&nbsp;Itinéraire&nbsp;» ouvrent Google Maps dans un nouvel onglet, seulement si tu cliques dessus.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="l-credits">
+        <h2 class="pv__h2" id="l-credits">Crédits</h2>
+        <ul>
+          <li>Carte&nbsp;: ©&nbsp;les contributeurs d'OpenStreetMap, affichée avec Leaflet. Les horaires des magasins viennent aussi d'OpenStreetMap.</li>
+          <li>Polices&nbsp;: Montserrat, Montserrat Alternates et Fredoka, sous licence libre (SIL Open Font License).</li>
+          <li>Logo, bouteilles, décors et textes&nbsp;: créés pour ce projet.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="l-marques">
+        <h2 class="pv__h2" id="l-marques">Marques citées</h2>
+        <p>Carrefour, E.Leclerc, Hyper&nbsp;U, Super&nbsp;U, Intermarché, Auchan, Monoprix, Instagram, TikTok et Facebook sont des marques de leurs propriétaires respectifs. Elles sont citées pour les besoins de l'exercice, sans lien ni partenariat avec ce projet.</p>
+      </section>
+    </div>
+
+    <section class="pv__suite" aria-labelledby="titre-suite">
+      <div>
+        <h2 class="pv__h2" id="titre-suite">Une question sur ces lignes&nbsp;?</h2>
+        <p>Écris-nous, ou retourne voir les bouteilles&nbsp;: c'est plus joli à lire.</p>
+      </div>
+      <div class="pv__suite-boutons">
+        <a class="btn" href="index.html">Visiter la galerie</a>
+        <a class="btn btn--ghost" href="nous-suivre.html">Nous écrire</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Le pied de page reprend celui des étiquettes de la galerie : code-barres, mentions, contenance. -->
+  <footer class="pv__pied">
+    <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+    <div class="pv__mentions">
+      <p>Oria · Mis en bulles à Caen · Édition Noël 2026 · Boisson pétillante sans alcool, sans sucre ajouté.</p>
+      <p>Projet d'étude : Oria est une marque fictive.</p>
+    </div>
+    <p class="etiquette__volume">Pack de&nbsp;4 <small>0&nbsp;% vol.</small></p>
+  </footer>
+</body>
+</html>

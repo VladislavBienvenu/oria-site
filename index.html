@@ -136,7 +136,7 @@
   <!-- Le tout premier lien de la page : au clavier, il permet de sauter la barre du haut -->
   <a class="evitement" href="#parcours">Aller au contenu</a>
 
-  <!-- ============ En-tête : logo, plan de la galerie, réglage d'affichage, bouton « Où le trouver » ============ -->
+  <!-- ============ En-tête : logo, plan de la galerie, réglage d'affichage, bouton « Où le trouver », menu du site ============ -->
   <header class="topbar">
     <a class="topbar__logo" href="#entree" aria-label="Oria — retour à l'entrée">
       <svg viewBox="0 0 378 196"><use href="#logo-oria"/></svg>
@@ -176,6 +176,45 @@
         </div>
       </div>
       <a class="btn btn--bar" href="ou-trouver.html">Où le trouver</a>
+      <!-- Le menu du site : un <details>, que le navigateur sait ouvrir et fermer tout seul, même
+           sans JavaScript (js/menu.js ajoute Échap et le clic à côté). Le même bloc est recopié
+           dans chaque page : pour ajouter une page, il faut l'ajouter dans les cinq fichiers. -->
+      <details class="menu" id="menu-site">
+        <summary class="menu__bouton">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g class="menu__traits"><path d="M4 6.5h16M4 12h9M4 17.5h16"/><circle class="menu__bulle" cx="17.4" cy="12" r="2.3"/></g><path class="menu__croix" d="M6 6l12 12M18 6 6 18"/></svg>
+          <span class="menu__mot">Menu</span>
+        </summary>
+        <nav class="menu__panneau" aria-label="Menu du site">
+          <div class="menu__corps">
+            <p class="etiquette__tete">
+              <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+              <span class="etiquette__num" aria-hidden="true">le menu</span>
+            </p>
+            <ul class="menu__liste">
+              <li><a class="menu__lien" href="#entree" aria-current="page"><b>La galerie</b><span>La visite, salle par salle</span></a></li>
+              <li><a class="menu__lien" href="ou-trouver.html"><b>Où nous trouver</b><span>Onze magasins autour de Caen</span></a></li>
+              <li><a class="menu__lien" href="notre-histoire.html"><b>Notre histoire</b><span>D'où viennent les quatre bulles</span></a></li>
+              <li><a class="menu__lien" href="nous-suivre.html"><b>Nous suivre, nous écrire</b><span>Les réseaux, et un mot pour nous</span></a></li>
+            </ul>
+            <!-- Le réglage d'affichage, aussi dans le menu : les mêmes trois choix que le bouton
+                 « Affichage » de la barre, en plus court (js/affichage.js s'occupe des deux).
+                 Sans JavaScript il n'y a que la vue simple : la rubrique n'est pas affichée. -->
+            <div class="menu__affichage" role="group" aria-labelledby="menu-affichage-titre">
+              <p class="menu__sous-titre" id="menu-affichage-titre">Affichage</p>
+              <div class="menu__vues">
+                <button class="menu__vue" type="button" data-vue="animee" aria-pressed="false"><span class="sr-only">Galerie </span>Animée</button>
+                <button class="menu__vue" type="button" data-vue="calme" aria-pressed="false"><span class="sr-only">Galerie </span>Calme</button>
+                <button class="menu__vue" type="button" data-vue="simple" aria-pressed="false"><span class="sr-only">Vue </span>Simple</button>
+              </div>
+              <p class="menu__note" data-note-affichage hidden></p>
+            </div>
+            <div class="menu__pied">
+              <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+              <a class="menu__petit" href="mentions-legales.html">Mentions légales</a>
+            </div>
+          </div>
+        </nav>
+      </details>
     </div>
   </header>
 
@@ -436,5 +475,6 @@
   <script src="js/parcours.js" defer></script>
   <script src="js/chargement.js" defer></script>
   <script src="js/affichage.js" defer></script>
+  <script src="js/menu.js" defer></script>
 </body>
 </html>

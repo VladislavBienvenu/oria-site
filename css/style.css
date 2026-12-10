@@ -241,6 +241,105 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
   .reglage__mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
+/* Le menu du site : un bouton en haut à droite et, sous lui, une étiquette qui se déplie avec
+   les pages du site. C'est un <details> : le navigateur l'ouvre et le ferme tout seul, même
+   sans JavaScript. Le bouton ressemble à celui d'« Affichage » ; l'étiquette reprend le papier,
+   les filets et le code-barres des contre-étiquettes de la galerie. */
+.menu { position: relative; }
+.menu__bouton {
+  display: flex; align-items: center; gap: 7px; height: 43px; padding: 0 15px 0 11px;
+  background: var(--papier); color: var(--encre);
+  border: 2.5px solid var(--encre); border-radius: 99px;
+  font: 800 13px/1 var(--f-texte); letter-spacing: .02em;
+  list-style: none; cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.menu__bouton::-webkit-details-marker { display: none; }      /* le petit triangle que Safari ajoute aux <summary> */
+.menu__bouton svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.menu__bulle { fill: var(--rose); stroke-width: 2; }
+.menu__croix { display: none; }
+.menu[open] .menu__traits { display: none; }
+.menu[open] .menu__croix { display: block; }
+.menu__bouton:hover, .menu[open] > .menu__bouton { background: var(--encre); color: var(--creme); }
+.menu__panneau {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 7;
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--bar-h) - 26px); max-height: calc(100dvh - var(--bar-h) - 26px); overflow-y: auto;
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, rgba(43, 39, 98, .08), rgba(43, 39, 98, 0) 16%, rgba(255, 255, 255, .55) 46%, rgba(43, 39, 98, 0) 80%, rgba(43, 39, 98, .1)),
+    var(--papier);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 0 1.5px rgba(43, 39, 98, .14), 0 34px 50px -26px rgba(43, 39, 98, .65);
+  transform-origin: 88% 0; transform: rotate(1.2deg);
+  animation: menu-deplie .34s cubic-bezier(.2, .9, .3, 1.25) both;
+}
+/* l'étiquette se déplie depuis le bouton */
+@keyframes menu-deplie { from { opacity: 0; transform: rotate(-4deg) translateY(-14px) scale(.94); } }
+.calme .menu__panneau { animation: none; }
+@media (prefers-reduced-motion: reduce) { .menu__panneau { animation: none; } }
+/* la bande du haut : les quatre couleurs des quatre bulles */
+.menu__panneau::before {
+  content: ""; display: block; height: 12px;
+  background: linear-gradient(90deg, #FAD070 0 25%, #34AD75 25% 50%, #C6B6F9 50% 75%, #FB9079 75%);
+}
+.menu__corps { padding: 18px 24px 20px; }
+.menu__liste { margin: 0; padding: 0; list-style: none; }
+.menu__liste li { border-bottom: 1.5px solid var(--encre); }
+.menu__lien {
+  display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; gap: 4px 12px;
+  padding: 13px 0 14px; color: var(--encre); text-decoration: none;
+}
+.menu__lien b { font: 900 21px/1.06 var(--f-titre); letter-spacing: -.02em; }
+.menu__lien span { grid-column: 1; font: 600 10.5px/1.3 var(--f-texte); letter-spacing: .08em; text-transform: uppercase; }
+.menu__lien::after {
+  content: "→"; grid-column: 2; grid-row: 1 / 3; justify-self: end;
+  font: 800 19px/1 var(--f-texte); transition: transform .2s ease;
+}
+.menu__lien:hover::after, .menu__lien:focus-visible::after { transform: translateX(4px); }
+.menu__lien:hover b { text-decoration: underline; text-decoration-color: var(--rose); text-decoration-thickness: 4px; text-underline-offset: 5px; }
+/* la page où l'on est : une bulle rose à la place de la flèche (une forme, pas seulement une couleur) */
+.menu__lien[aria-current="page"]::after {
+  content: ""; width: 15px; height: 15px; box-sizing: border-box;
+  background: var(--rose); border: 2.5px solid var(--encre); border-radius: 50%; transform: none;
+}
+/* Le réglage d'affichage, dans le menu de la galerie : trois cases accolées, comme la ligne
+   « à servir frais / pétillante / 0 % alcool » des étiquettes. Comme le bouton de la barre,
+   il n'existe que si le script a pu choisir une vue (sans JavaScript : pas de choix à faire). */
+.menu__affichage { display: none; padding: 14px 0 16px; border-bottom: 1.5px solid var(--encre); }
+.galerie .menu__affichage, .simple .menu__affichage { display: block; }
+.menu__sous-titre { margin-bottom: 9px; font: 600 10.5px/1.3 var(--f-texte); letter-spacing: .08em; text-transform: uppercase; }
+.menu__vues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--encre); }
+.menu__vue {
+  min-height: 44px; margin: 0; padding: 0 4px; background: transparent; color: var(--encre);
+  border: 0; border-left: 1.5px solid var(--encre); border-radius: 0;
+  font: 900 14px/1 var(--f-titre); letter-spacing: -.01em; cursor: pointer;
+}
+.menu__vue:first-child { border-left: 0; }
+.menu__vue:hover { background: var(--creme); }
+/* le choix en cours : la case pleine, et une bulle rose devant le mot (une forme, pas seulement une couleur) */
+.menu__vue[aria-pressed="true"] { background: var(--encre); color: var(--creme); }
+.menu__vue[aria-pressed="true"]::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px;
+  background: var(--rose); border-radius: 50%;
+}
+.menu__vue:focus-visible { outline-offset: -5px; outline-color: var(--rose); }
+.menu__note { margin-top: 9px; font-size: 12px; line-height: 1.4; }
+.menu__note[hidden] { display: none; }
+.menu__pied { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.menu__petit {
+  display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -12px;      /* 44 px : la hauteur qu'un doigt touche sans viser */
+  font: 800 12px/1 var(--f-texte); color: var(--encre);
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px;
+}
+.menu__petit:hover, .menu__petit[aria-current="page"] { text-decoration-color: var(--rose); text-decoration-thickness: 4px; }
+/* Menu ouvert : l'étiquette de la salle s'efface derrière lui, pour ne pas voir deux étiquettes
+   l'une sur l'autre. (:has n'existe pas dans les vieux navigateurs : ils gardent juste les deux.) */
+html:has(#menu-site[open]) .stop.is-active > .cartel, html:has(#menu-site[open]):not(.galerie) .stop > .cartel { opacity: .16; }
+/* quand la barre manque de place, le bouton se réduit à son dessin (son nom reste lu par les lecteurs d'écran) */
+@media (max-width: 1100px) {
+  .menu__bouton { width: 43px; padding: 0; justify-content: center; }
+  .menu__mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 .logo { display: block; height: auto; color: var(--encre); --logo-bulle: var(--rose); }
 .hero__bloc { width: min(540px, 43vw); }
 .surtitre { font: 800 12px/1.4 var(--f-texte); letter-spacing: .22em; text-transform: uppercase; }
@@ -505,6 +604,9 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
   .topbar { display: flex; justify-content: space-between; gap: 6px; }
   .btn--bar { display: none; }
   .reglage__bouton { width: 40px; height: 40px; }
+  .menu__bouton { width: 40px; height: 40px; }
+  .menu__panneau { transform: none; }
+  @keyframes menu-deplie { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
   .plan { gap: 3px; padding: 4px; }
   .plan__pt { min-width: 29px; height: 29px; padding: 0 6px; font-size: 12.5px; }
 
@@ -557,9 +659,15 @@ main:focus { outline: none; }      /* <main> ne reçoit le focus que par le lien
   .hero__bas { padding: 10px 16px 12px; background: rgba(255, 249, 242, .9); border-radius: 18px; }
 }
 
-/* Très petit écran (ou zoom très fort) : il n'y a plus la place pour le logo ET le plan ET le
-   réglage. On retire le logo : le premier lien du plan ramène déjà à l'entrée. */
-@media (max-width: 400px) { .topbar__logo { display: none; } }
+/* Petit écran (ou zoom très fort) : il n'y a plus la place pour le logo ET le plan ET le
+   réglage ET le menu. On retire le logo : le premier lien du plan ramène déjà à l'entrée. */
+@media (max-width: 440px) { .topbar__logo { display: none; } }
+/* Et sous 350 px, le plan se serre pour laisser sa place au bouton du menu. */
+@media (max-width: 350px) {
+  .topbar { padding: 0 8px; }
+  .plan { gap: 1px; padding: 3px; }
+  .plan__pt { min-width: 25px; padding: 0 4px; }
+}
 
 /* ---------- La vue simple ----------
    Une page classique : les arrêts s'empilent, un écran chacun, et la page défile normalement.

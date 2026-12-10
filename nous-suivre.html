@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nous suivre, nous écrire — Oria</title>
+  <meta name="description" content="Les réseaux d'Oria et un formulaire pour nous écrire : une question sur le Pack Réveillon, une idée d'accord, un magasin qui veut des bulles.">
+  <meta name="theme-color" content="#FDF1E5">
+  <!-- Adresses complètes : si le site change d'adresse, il faut les changer ici (comme dans index.html). -->
+  <link rel="canonical" href="https://vladislavbienvenu.github.io/oria-site/nous-suivre.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Oria">
+  <meta property="og:title" content="Nous suivre, nous écrire — Oria">
+  <meta property="og:description" content="Les réseaux d'Oria et un formulaire pour nous écrire : une question sur le Pack Réveillon, une idée d'accord, un magasin qui veut des bulles.">
+  <meta property="og:url" content="https://vladislavbienvenu.github.io/oria-site/nous-suivre.html">
+  <meta property="og:image" content="https://vladislavbienvenu.github.io/oria-site/assets/vues/partage.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Le Pack Réveillon Oria : un coffret bleu nuit qui contient quatre bouteilles, sous des fanions de fête.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B2762'/%3E%3Ccircle cx='13' cy='19' r='6' fill='%23F977A7'/%3E%3Ccircle cx='22' cy='10' r='3.5' fill='none' stroke='%23F977A7' stroke-width='2.5'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Montserrat:wght@900&family=Montserrat+Alternates:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <!-- style.css donne les couleurs, les polices, la barre du haut, les boutons et le menu ;
+       pages.css, la mise en page des pages intérieures (dont celle-ci). -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/contact.js" defer></script>
+  <script src="js/menu.js" defer></script>
+</head>
+<body class="pv">
+
+  <!-- Le logo et les petits dessins : mêmes tracés que dans index.html (à changer aux deux endroits). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="logo-oria" viewBox="0 0 378 196">
+      <g fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round">
+        <circle cx="54" cy="142" r="39"/>
+        <path d="M145 181 V118 M145 140 C145 115 161 103 186 103"/>
+        <path d="M237 103 V181"/>
+        <circle cx="324" cy="142" r="39"/>
+        <path d="M363 103 V181"/>
+      </g>
+      <g style="fill:var(--logo-bulle, currentColor);stroke:var(--logo-bulle, currentColor)">
+        <circle cx="231" cy="58" r="15" stroke="none"/>
+        <circle cx="258" cy="29" r="10" fill="none" stroke-width="7"/>
+        <circle cx="243" cy="7" r="5.5" stroke="none"/>
+      </g>
+    </symbol>
+    <!-- le code-barres de décor des étiquettes (même dessin que dans index.html) -->
+    <symbol id="code-barres" viewBox="0 0 112 38"><path d="M0 0h2v38H0zM4 0h1v38H4zM7 0h3v38H7zM12 0h1v38h-1zM15 0h2v38h-2zM19 0h4v38h-4zM25 0h1v38h-1zM28 0h2v38h-2zM32 0h1v38h-1zM35 0h3v38h-3zM40 0h2v38h-2zM44 0h1v38h-1zM47 0h4v38h-4zM53 0h1v38h-1zM56 0h2v38h-2zM60 0h3v38h-3zM65 0h1v38h-1zM68 0h2v38h-2zM72 0h1v38h-1zM75 0h4v38h-4zM81 0h2v38h-2zM85 0h1v38h-1zM88 0h3v38h-3zM93 0h1v38h-1zM96 0h2v38h-2zM100 0h4v38h-4zM106 0h1v38h-1zM109 0h3v38h-3z"/></symbol>
+    <!-- Les pictos des réseaux : des dessins neutres (un appareil photo, une vidéo, une bulle
+         de dialogue), pas les logos des réseaux. Et l'enveloppe du contact. -->
+    <symbol id="picto-photo" viewBox="0 0 24 24"><path d="M3.5 8h3.2l1.6-2.5h7.4L17.3 8h3.2v11h-17Z"/><circle class="plein" cx="12" cy="13.2" r="3.4"/></symbol>
+    <symbol id="picto-video" viewBox="0 0 24 24"><rect x="5.5" y="2.5" width="13" height="19" rx="3"/><path class="plein" d="M10 8.6v6.8l5.4-3.4Z"/></symbol>
+    <symbol id="picto-parole" viewBox="0 0 24 24"><path d="M3.5 5h17v11h-8.2L7.5 20v-4h-4Z"/><circle class="plein" cx="8.3" cy="10.5" r="1.3"/><circle class="plein" cx="12" cy="10.5" r="1.3"/><circle class="plein" cx="15.7" cy="10.5" r="1.3"/></symbol>
+  </svg>
+
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="topbar">
+    <!-- Les liens nomment le fichier (index.html) et pas le dossier (./) : ouverte depuis le
+         disque, sans serveur, la page ouvrirait sinon le dossier au lieu de la galerie. -->
+    <a class="topbar__logo" href="index.html" aria-label="Oria — retour à la galerie">
+      <svg viewBox="0 0 378 196"><use href="#logo-oria"/></svg>
+    </a>
+    <div class="topbar__droite">
+      <a class="btn btn--bar" href="index.html"><span aria-hidden="true">←&nbsp;</span>La galerie</a>
+      <!-- Le menu du site : un <details>, que le navigateur sait ouvrir et fermer tout seul, même
+           sans JavaScript (js/menu.js ajoute Échap et le clic à côté). Le même bloc est recopié
+           dans chaque page : pour ajouter une page, il faut l'ajouter dans les cinq fichiers. -->
+      <details class="menu" id="menu-site">
+        <summary class="menu__bouton">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g class="menu__traits"><path d="M4 6.5h16M4 12h9M4 17.5h16"/><circle class="menu__bulle" cx="17.4" cy="12" r="2.3"/></g><path class="menu__croix" d="M6 6l12 12M18 6 6 18"/></svg>
+          <span class="menu__mot">Menu</span>
+        </summary>
+        <nav class="menu__panneau" aria-label="Menu du site">
+          <div class="menu__corps">
+            <p class="etiquette__tete">
+              <svg class="etiquette__logo" viewBox="0 0 378 196" aria-hidden="true"><use href="#logo-oria"/></svg>
+              <span class="etiquette__num" aria-hidden="true">le menu</span>
+            </p>
+            <ul class="menu__liste">
+              <li><a class="menu__lien" href="index.html"><b>La galerie</b><span>La visite, salle par salle</span></a></li>
+              <li><a class="menu__lien" href="ou-trouver.html"><b>Où nous trouver</b><span>Onze magasins autour de Caen</span></a></li>
+              <li><a class="menu__lien" href="notre-histoire.html"><b>Notre histoire</b><span>D'où viennent les quatre bulles</span></a></li>
+              <li><a class="menu__lien" href="nous-suivre.html" aria-current="page"><b>Nous suivre, nous écrire</b><span>Les réseaux, et un mot pour nous</span></a></li>
+            </ul>
+            <div class="menu__pied">
+              <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+              <a class="menu__petit" href="mentions-legales.html">Mentions légales</a>
+            </div>
+          </div>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="contenu" class="pv__page" tabindex="-1">
+
+    <!-- ============ Le titre ============ -->
+    <header class="pv__tete">
+      <p class="surtitre">Édition Noël 2026 · Réseaux et contact</p>
+      <h1 class="pv__titre">Nous suivre, nous écrire</h1>
+      <p class="pv__chapo">Les coulisses sont sur les réseaux. Pour tout le reste, écris-nous&nbsp;: on te répond entre deux mises en bulles.</p>
+    </header>
+
+    <div class="suivre">
+
+      <!-- ============ Les réseaux ============
+           Ces comptes sont fictifs (projet d'étude). Ils sont écrits en toutes lettres, sans lien :
+           un lien vers un vrai réseau mènerait sur le compte de quelqu'un d'autre. Le jour où les
+           comptes existent, il suffit de transformer chaque identifiant en lien. -->
+      <section aria-labelledby="titre-reseaux">
+        <h2 class="pv__h2" id="titre-reseaux">Nous suivre</h2>
+        <p class="pv__accroche">Trois comptes, le même nom partout.</p>
+        <ul class="reseaux">
+          <li class="reseau">
+            <svg class="reseau__picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-photo"/></svg>
+            <div>
+              <h3 class="reseau__nom">Instagram</h3>
+              <p class="reseau__id" data-identifiant>@oria.bulles</p>
+              <p class="reseau__quoi">Un accord par jour jusqu'au réveillon.</p>
+              <button class="reseau__copier" type="button" hidden>Copier l'identifiant<span class="sr-only"> Instagram</span></button>
+            </div>
+          </li>
+          <li class="reseau">
+            <svg class="reseau__picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-video"/></svg>
+            <div>
+              <h3 class="reseau__nom">TikTok</h3>
+              <p class="reseau__id" data-identifiant>@oria.bulles</p>
+              <p class="reseau__quoi">La mise en bulles, filmée de très près.</p>
+              <button class="reseau__copier" type="button" hidden>Copier l'identifiant<span class="sr-only"> TikTok</span></button>
+            </div>
+          </li>
+          <li class="reseau">
+            <svg class="reseau__picto" viewBox="0 0 24 24" aria-hidden="true"><use href="#picto-parole"/></svg>
+            <div>
+              <h3 class="reseau__nom">Facebook</h3>
+              <p class="reseau__id" data-identifiant>Oria, les bulles du réveillon</p>
+              <p class="reseau__quoi">Les nouvelles de l'édition, pour toute la tablée.</p>
+              <button class="reseau__copier" type="button" hidden>Copier le nom<span class="sr-only"> de la page Facebook</span></button>
+            </div>
+          </li>
+        </ul>
+        <p class="ecrire__dit" id="copie-dit" role="status"></p>
+      </section>
+
+      <!-- ============ En ce moment sur les réseaux : quatre photos de la galerie ============ -->
+      <section aria-labelledby="titre-apercus">
+        <h2 class="pv__h2" id="titre-apercus">En ce moment</h2>
+        <p class="pv__accroche">Ce qu'on y poste cette semaine.</p>
+        <ul class="apercus">
+          <li><figure class="apercu"><img src="assets/vues/salle-1-tablette.webp" width="1152" height="1536" loading="lazy" alt="La bouteille I, yuzu et gingembre, dans une couronne de feuilles et de citrons."><figcaption><small>I · l'entrée</small>Réveille le foie gras.</figcaption></figure></li>
+          <li><figure class="apercu"><img src="assets/vues/salle-2-tablette.webp" width="1152" height="1536" loading="lazy" alt="La bouteille II, bourgeon de sapin et romarin, sous une arche de branches de sapin."><figcaption><small>II · le plat</small>Le sapin, mais dans ton verre.</figcaption></figure></li>
+          <li><figure class="apercu"><img src="assets/vues/salle-3-tablette.webp" width="1152" height="1536" loading="lazy" alt="La bouteille III, La Trêve, dans une couronne de verveine et d'anis étoilé."><figcaption><small>III · le fromage</small>La bulle qui calme le tonton.</figcaption></figure></li>
+          <li><figure class="apercu"><img src="assets/vues/salle-4-tablette.webp" width="1152" height="1536" loading="lazy" alt="La bouteille IV, clémentine et cannelle, entre deux guirlandes d'oranges séchées."><figcaption><small>IV · le dessert</small>La bûche a trouvé sa bulle.</figcaption></figure></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ============ Nous écrire ============
+         Le site n'a pas de serveur : il ne peut rien envoyer lui-même. Le formulaire prépare donc
+         un mail et l'ouvre dans l'appli mail du visiteur (js/contact.js). Sans JavaScript, le
+         navigateur fait à peu près la même chose tout seul, grâce à action="mailto:…".
+         L'adresse est fictive (« .example » est réservé aux exemples : personne ne peut la
+         recevoir). Pour la changer : ici, dans action="…", et dans le lien juste en dessous. -->
+    <div class="suivre ecrire">
+      <section aria-labelledby="titre-ecrire">
+        <h2 class="pv__h2" id="titre-ecrire">Nous écrire</h2>
+        <p class="pv__accroche">Une question, une idée d'accord, un magasin qui veut des bulles&nbsp;?</p>
+        <form id="contact" action="mailto:bonjour@oria.example" method="get" novalidate>
+          <div class="champ">
+            <label for="c-prenom">Ton prénom</label>
+            <input id="c-prenom" type="text" autocomplete="given-name" maxlength="60">
+          </div>
+          <div class="champ">
+            <label for="c-sujet">C'est à quel sujet&nbsp;?</label>
+            <select id="c-sujet" name="subject">
+              <option>Une question sur le pack</option>
+              <option>Une idée d'accord</option>
+              <option>Je tiens un magasin ou un restaurant</option>
+              <option>Presse et partenariats</option>
+              <option>Autre chose</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="c-message">Ton message</label>
+            <textarea id="c-message" name="body" required aria-describedby="c-erreur" maxlength="1500"></textarea>
+            <p class="champ__erreur" id="c-erreur" role="alert"></p>
+          </div>
+          <button class="btn" type="submit">Préparer le mail</button>
+          <p class="ecrire__dit" id="contact-dit" role="status"></p>
+          <p class="ecrire__note">Le bouton ouvre ton appli mail avec le message prêt à partir&nbsp;: c'est toi qui l'envoies. Ce site n'envoie et ne garde rien.</p>
+          <p class="ecrire__note">Tu préfères écrire directement&nbsp;? <a class="pv__lien" href="mailto:bonjour@oria.example">bonjour@oria.example</a></p>
+        </form>
+      </section>
+
+      <section aria-labelledby="titre-questions">
+        <h2 class="pv__h2" id="titre-questions">Avant d'écrire</h2>
+        <p class="pv__accroche">Les quatre questions qu'on nous pose le plus.</p>
+        <dl class="questions">
+          <div><dt>Où est-ce que j'achète le pack&nbsp;?</dt><dd>Dans onze hypers et supermarchés autour de Caen. Les adresses et les horaires sont sur <a class="pv__lien" href="ou-trouver.html">la carte</a>.</dd></div>
+          <div><dt>Vous livrez&nbsp;?</dt><dd>Non. Pour cette première édition, Oria ne se vend qu'en magasin, jusqu'au 31&nbsp;décembre 2026.</dd></div>
+          <div><dt>Il y a de l'alcool, du sucre&nbsp;?</dt><dd>Zéro alcool, et pas de sucre ajouté. Dans les quatre bouteilles.</dd></div>
+          <div><dt>Je peux acheter une seule bouteille&nbsp;?</dt><dd>Non, les quatre bulles se vendent ensemble&nbsp;: une par temps du repas, c'est toute l'idée.</dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <!-- Le pied de page reprend celui des étiquettes de la galerie : code-barres, mentions, contenance. -->
+  <footer class="pv__pied">
+    <span class="etiquette__barres" aria-hidden="true"><svg viewBox="0 0 112 38"><use href="#code-barres"/></svg>4 bulles 4 temps</span>
+    <div class="pv__mentions">
+      <p>Oria · Mis en bulles à Caen · Édition Noël 2026 · Boisson pétillante sans alcool, sans sucre ajouté.</p>
+      <p>Projet d'étude : Oria est une marque fictive, ces comptes et cette adresse n'existent pas. <a href="mentions-legales.html">Mentions légales</a></p>
+    </div>
+    <p class="etiquette__volume">Pack de&nbsp;4 <small>0&nbsp;% vol.</small></p>
+  </footer>
+</body>
+</html>

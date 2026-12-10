@@ -1,29 +1,11 @@
 /* ==========================================================================
    ORIA — page « Où trouver Oria » (les points de vente)
-   Cette feuille se charge APRÈS css/style.css, qui donne les couleurs, les
-   polices, la barre du haut et les boutons. Ici : seulement ce qui est propre
-   à cette page.
-   1. Barre du haut      3. Carte (Leaflet)  5. Bloc « Pas près de Caen ? »
-   2. Titre              4. Liste, filtres   6. Petits écrans
+   Cette feuille se charge APRÈS css/style.css (couleurs, polices, barre du haut,
+   boutons, menu) et css/pages.css (mise en page commune aux pages intérieures :
+   titre, pied de page). Ici : seulement ce qui est propre à cette page.
+   3. Carte (Leaflet)    5. Bloc « Pas près de Caen ? »
+   4. Liste, filtres     6. Petits écrans
    ========================================================================== */
-
-/* ---------- 1. Barre du haut : ici deux éléments seulement (logo, retour) ----------
-   Dans la galerie elle reste collée en haut de l'écran. Ici la page défile comme un
-   document : collée, elle passerait par-dessus les fiches. Elle reste donc en haut de
-   la page (position: absolute) et s'en va quand on descend. */
-.pv .topbar { position: absolute; grid-template-columns: 1fr auto; }
-.pv .topbar__logo { display: grid; }             /* style.css le cache sous 400 px pour faire de la place au plan : pas besoin ici */
-.pv .btn--bar { display: inline-flex; }          /* et il cache ce bouton sur téléphone : ici c'est le seul chemin de retour */
-
-/* ---------- 2. Titre ---------- */
-.pv__page {
-  max-width: 1180px; margin: 0 auto;
-  padding: calc(var(--bar-h) + clamp(20px, 4vw, 44px)) clamp(16px, 4vw, 36px) 0;
-}
-.pv__tete { max-width: 780px; margin-bottom: clamp(28px, 4vw, 52px); }
-.pv__titre { margin: 12px 0 18px; font: 900 clamp(40px, 6.4vw, 78px)/.98 var(--f-titre); letter-spacing: -.025em; }
-.pv__chapo { max-width: 33em; font: 500 clamp(18px, 1.7vw, 22px)/1.4 var(--f-rond); }
-.pv__h2 { font: 900 clamp(24px, 2.5vw, 34px)/1.05 var(--f-titre); letter-spacing: -.015em; }
 
 /* ---------- 3. Carte ---------- */
 /* Sans carte (script ou Leaflet absent) : une seule colonne, la liste. Avec : carte à gauche. */
@@ -81,7 +63,6 @@
 
 /* ---------- 4. Liste et filtres ----------
    Pas de cartes ni de pastilles ici : des lignes, des filets, de la typo. */
-.pv__accroche { margin: 8px 0 20px; font: 500 17px/1.4 var(--f-rond); }
 .filtres { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 4px; }
 .filtres[hidden] { display: none; }
 /* Un filtre = un mot souligné. Celui qui est choisi prend un trait rose épais. */
@@ -129,10 +110,8 @@
 .magasin__fleche { margin-left: 5px; }
 .pv__source { margin-top: 14px; font-size: 12.5px; line-height: 1.5; opacity: .8; }
 
-/* ---------- 5. « Pas près de Caen ? » et pied de page ----------
-   Pas de bloc de couleur à coins ronds : deux filets épais, comme entre deux magasins. Le pied
-   de page reprend celui des étiquettes de la galerie (code-barres, mentions, contenance) : les
-   styles « etiquette__… » viennent de style.css. */
+/* ---------- 5. « Pas près de Caen ? » ----------
+   Pas de bloc de couleur à coins ronds : deux filets épais, comme entre deux magasins. */
 .pv__loin {
   display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 20px 36px;
   margin-top: clamp(40px, 6vw, 84px); padding: clamp(22px, 3vw, 34px) 0;
@@ -142,13 +121,6 @@
 .pv__loin .pv__dit { min-height: 1.4em; font: 600 13.5px/1.4 var(--f-texte); }
 .pv__loin-boutons { display: flex; flex-wrap: wrap; gap: 10px; }
 .pv__loin .btn { cursor: pointer; }
-.btn[hidden] { display: none; }
-
-.pv__pied {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 14px 28px;
-  max-width: 1180px; margin: 0 auto; padding: 22px clamp(16px, 4vw, 36px) 40px;
-}
-.pv__mentions { font-size: 12.5px; line-height: 1.5; }
 
 /* ---------- 6. Petits écrans : une seule colonne, la carte d'abord ---------- */
 @media (max-width: 900px) {
@@ -156,7 +128,5 @@
   .pv__carte { position: static; }
   .carte { height: min(440px, 62vh); }
   .pv__loin { grid-template-columns: minmax(0, 1fr); }
-  .pv__pied { grid-template-columns: 1fr auto; }
-  .pv__mentions { grid-column: 1 / -1; grid-row: 2; }
   .horaires div { grid-template-columns: 9.5em minmax(0, 1fr); }
 }
